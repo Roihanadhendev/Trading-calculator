@@ -3,7 +3,7 @@ import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, ReferenceLine, AreaChart, Area
 } from 'recharts';
 import {
-  Calculator, TrendingUp, ShieldAlert, Settings, PieChart, Activity, Lock, ArrowRight, DollarSign, Target, Percent, RefreshCcw, AlertTriangle, TrendingDown, Info
+  Calculator, TrendingUp, ShieldAlert, Settings, PieChart, Activity, Lock, ArrowRight, DollarSign, Target, Percent, RefreshCcw, AlertTriangle, TrendingDown, Info, Layers
 } from 'lucide-react';
 
 export default function TradingSuperApp() {
@@ -37,6 +37,14 @@ export default function TradingSuperApp() {
 
   // === TAB 5: Drawdown Consequence State ===
   const [drawdownPercent, setDrawdownPercent] = useState(20);
+
+  // === TAB 6: Averaging Planner State ===
+  const [avgTotalLot, setAvgTotalLot] = useState(0.1);
+  const [avgLayers, setAvgLayers] = useState(5);
+  const [avgSlPips, setAvgSlPips] = useState(70);
+  const [avgLotStrategy, setAvgLotStrategy] = useState('multiplier'); // 'flat', 'multiplier', 'custom'
+  const [avgMultiplier, setAvgMultiplier] = useState(1.5);
+  const [avgCustomLotsStr, setAvgCustomLotsStr] = useState('0.01, 0.02, 0.04, 0.08, 0.16');
 
   // Derived values for Calculator
   const riskAmount = globalBalance * (riskPercent / 100);
@@ -182,6 +190,65 @@ export default function TradingSuperApp() {
     runSequenceSimulation();
   }, [globalBalance, riskPercent, rrRatio, winRate, seqRiskPercent, seqRrRatio, seqTradesCount, seqWinRate, seqTargetBalance]); // Auto-run on mount or param change
 
+  const averagingPlan = useMemo(() => {
+    let layersData = [];
+    let pipStep = avgLayers > 0 ? avgSlPips / avgLayers : 0; 
+    let totalRisk = 0;
+    
+    // Calculate lot sizes based on strategy
+    let lots = [];
+    if (avgLotStrategy === 'flat') {
+      const lotPerLayer = avgTotalLot / avgLayers;
+      lots = Array(avgLayers).fill(lotPerLayer);
+    } else if (avgLotStrategy === 'multiplier') {
+      let a = 0;
+      if (avgMultiplier === 1) {
+         a = avgTotalLot / avgLayers;
+         lots = Array(avgLayers).fill(a);
+      } else {
+         a = avgTotalLot / ((1 - Math.pow(avgMultiplier, avgLayers)) / (1 - avgMultiplier));
+         for (let i = 0; i < avgLayers; i++) {
+            lots.push(a * Math.pow(avgMultiplier, i));
+         }
+      }
+    } else if (avgLotStrategy === 'custom') {
+       const parsedLots = avgCustomLotsStr.split(',').map(s => Number(s.trim())).filter(n => !isNaN(n));
+       for(let i=0; i<avgLayers; i++) {
+         if (i < parsedLots.length) {
+            lots.push(parsedLots[i]);
+         } else {
+            lots.push(parsedLots.length > 0 ? parsedLots[parsedLots.length - 1] : 0.01);
+         }
+       }
+    }
+
+    // Rounding to nearest 0.01
+    lots = lots.map(l => Math.max(0.01, Math.round(l * 100) / 100));
+
+    const trueTotalLot = lots.reduce((acc, val) => acc + val, 0);
+    
+    for (let i = 0; i < avgLayers; i++) {
+      const entryDistance = i * pipStep; 
+      const slDistance = avgSlPips - entryDistance;
+      const lot = lots[i];
+      const risk = lot * slDistance * pipValue;
+      
+      totalRisk += risk;
+
+      layersData.push({
+        layer: i + 1,
+        entryDistance: Number(entryDistance.toFixed(1)),
+        lot: Number(lot.toFixed(2)),
+        slDistance: Number(slDistance.toFixed(1)),
+        risk: risk
+      });
+    }
+
+    const averageEntryPrice = trueTotalLot > 0 ? (layersData.reduce((acc, curr) => acc + (curr.entryDistance * curr.lot), 0) / trueTotalLot) : 0;
+
+    return { layers: layersData, totalRisk, trueTotalLot, averageEntryPrice };
+  }, [avgTotalLot, avgLayers, avgSlPips, avgLotStrategy, avgMultiplier, avgCustomLotsStr, pipValue]);
+
   // Custom styling classes
   const glassCard = "bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] shadow-2xl rounded-2xl";
   const glassInput = "w-full bg-black/20 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:border-indigo-500/50 focus:ring-2 focus:ring-indigo-500/20 transition-all outline-none backdrop-blur-sm";
@@ -245,6 +312,13 @@ export default function TradingSuperApp() {
           >
             <TrendingDown size={18} className={activeTab === 'drawdown-consequence' ? 'text-purple-400' : 'text-slate-500 group-hover:text-slate-300 transition-colors'} /> 
             <span className="font-medium flex-1">Drawdown Math</span>
+          </button>
+          <button 
+            onClick={() => setActiveTab('averaging-planner')} 
+            className={`flex items-center gap-3 w-full text-left px-5 py-3.5 rounded-xl transition-all duration-300 whitespace-nowrap md:whitespace-normal group ${activeTab === 'averaging-planner' ? 'bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 shadow-[0_0_15px_rgba(6,182,212,0.1)] translate-x-1' : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-200 border border-transparent hover:translate-x-1'}`}
+          >
+            <Layers size={18} className={activeTab === 'averaging-planner' ? 'text-cyan-400' : 'text-slate-500 group-hover:text-slate-300 transition-colors'} /> 
+            <span className="font-medium flex-1">Averaging Plan</span>
           </button>
         </nav>
 
@@ -893,6 +967,125 @@ export default function TradingSuperApp() {
                     })}
                   </tbody>
                 </table>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'averaging-planner' && (
+          <div className="max-w-6xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-8 duration-700 ease-out">
+            <div className="relative overflow-hidden bg-gradient-to-r from-cyan-500/10 via-cyan-900/20 to-transparent p-8 md:p-10 rounded-3xl border border-cyan-500/20 shadow-[0_0_40px_rgba(6,182,212,0.05)]">
+              <div className="absolute top-0 right-0 w-64 h-64 bg-cyan-500/10 blur-[80px] rounded-full pointer-events-none"></div>
+              <div className="z-10 relative">
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="p-2 bg-cyan-500/20 rounded-lg border border-cyan-500/30">
+                    <Layers size={18} className="text-cyan-400" />
+                  </div>
+                  <h2 className="text-2xl md:text-3xl font-extrabold text-cyan-400 tracking-tight">Lot Averaging Calculator</h2>
+                </div>
+                <p className="text-cyan-100/60 text-sm md:text-base max-w-2xl leading-relaxed">
+                  Plan your layered entries. Calculate total risk, average entry price, and precise lot sizes for each layer to avoid over-leveraging when dollar-cost averaging (Martingale/Pyramiding).
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+              {/* Controls */}
+              <div className={`lg:col-span-4 ${glassCard} p-6 flex flex-col gap-6`}>
+                <h3 className="text-sm font-bold text-slate-200 uppercase tracking-widest flex items-center gap-2">
+                  <Settings size={16} className="text-cyan-400" /> Parameters
+                </h3>
+                
+                <div className="space-y-4">
+                  <div>
+                    <label className="text-[10px] text-slate-400 uppercase tracking-widest font-bold mb-2 block">Total Max Lot</label>
+                    <input type="number" step="0.01" value={avgTotalLot} onChange={(e) => setAvgTotalLot(Number(e.target.value))} className={`${glassInput} font-bold text-white text-lg`} />
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-[10px] text-slate-400 uppercase tracking-widest font-bold mb-2 block">Layers</label>
+                      <input type="number" min="2" max="20" value={avgLayers} onChange={(e) => setAvgLayers(Number(e.target.value))} className={`${glassInput} font-bold text-white`} />
+                    </div>
+                    <div>
+                      <label className="text-[10px] text-slate-400 uppercase tracking-widest font-bold mb-2 block">Total SL (Pips)</label>
+                      <input type="number" value={avgSlPips} onChange={(e) => setAvgSlPips(Number(e.target.value))} className={`${glassInput} font-bold text-rose-400`} />
+                    </div>
+                  </div>
+                  
+                  <div className="pt-4 border-t border-white/5">
+                    <label className="text-[10px] text-slate-400 uppercase tracking-widest font-bold mb-3 block">Lot Distribution Strategy</label>
+                    <div className="flex bg-black/20 rounded-xl p-1 border border-white/10">
+                      <button onClick={() => setAvgLotStrategy('flat')} className={`flex-1 text-xs py-2 rounded-lg font-bold transition-all ${avgLotStrategy === 'flat' ? 'bg-white/10 text-white shadow-md' : 'text-slate-500 hover:text-slate-300'}`}>Flat</button>
+                      <button onClick={() => setAvgLotStrategy('multiplier')} className={`flex-1 text-xs py-2 rounded-lg font-bold transition-all ${avgLotStrategy === 'multiplier' ? 'bg-cyan-500/20 text-cyan-400 shadow-md border border-cyan-500/20' : 'text-slate-500 hover:text-slate-300'}`}>Multiplier</button>
+                      <button onClick={() => setAvgLotStrategy('custom')} className={`flex-1 text-xs py-2 rounded-lg font-bold transition-all ${avgLotStrategy === 'custom' ? 'bg-purple-500/20 text-purple-400 shadow-md border border-purple-500/20' : 'text-slate-500 hover:text-slate-300'}`}>Custom</button>
+                    </div>
+                  </div>
+
+                  {avgLotStrategy === 'multiplier' && (
+                    <div className="animate-in fade-in slide-in-from-top-2">
+                      <label className="text-[10px] text-slate-400 uppercase tracking-widest font-bold mb-2 block flex items-center gap-2">
+                        Multiplier (x) <span className="text-[9px] font-normal text-slate-500 lowercase">(martingale ratio)</span>
+                      </label>
+                      <input type="number" step="0.1" value={avgMultiplier} onChange={(e) => setAvgMultiplier(Number(e.target.value))} className={`${glassInput} font-bold text-cyan-400`} />
+                    </div>
+                  )}
+
+                  {avgLotStrategy === 'custom' && (
+                    <div className="animate-in fade-in slide-in-from-top-2">
+                      <label className="text-[10px] text-slate-400 uppercase tracking-widest font-bold mb-2 block">Custom Lots (comma separated)</label>
+                      <input type="text" value={avgCustomLotsStr} onChange={(e) => setAvgCustomLotsStr(e.target.value)} placeholder="0.01, 0.02, 0.04" className={`${glassInput} font-mono text-xs`} />
+                      <p className="text-[9px] text-slate-500 mt-1">If fewer values than layers, last value repeats.</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Output */}
+              <div className="lg:col-span-8 flex flex-col gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="bg-gradient-to-br from-cyan-900/30 to-slate-900/40 backdrop-blur-xl border border-cyan-500/20 p-5 rounded-2xl shadow-xl">
+                    <p className="text-[10px] text-cyan-400/80 font-bold uppercase tracking-widest mb-1">True Total Lot</p>
+                    <p className="text-3xl font-black text-white">{averagingPlan.trueTotalLot.toFixed(2)}</p>
+                    <p className="text-xs text-slate-500 mt-1">Due to 0.01 lot step rounding</p>
+                  </div>
+                  <div className="bg-gradient-to-br from-rose-900/30 to-slate-900/40 backdrop-blur-xl border border-rose-500/20 p-5 rounded-2xl shadow-xl">
+                    <p className="text-[10px] text-rose-400/80 font-bold uppercase tracking-widest mb-1">Max Risk (All Hit SL)</p>
+                    <p className="text-3xl font-black text-rose-400">-${averagingPlan.totalRisk.toLocaleString(undefined, { maximumFractionDigits: 0 })}</p>
+                    <p className="text-xs text-rose-500/70 mt-1">({((averagingPlan.totalRisk / globalBalance) * 100).toFixed(1)}% of Capital)</p>
+                  </div>
+                  <div className="bg-gradient-to-br from-indigo-900/30 to-slate-900/40 backdrop-blur-xl border border-indigo-500/20 p-5 rounded-2xl shadow-xl">
+                    <p className="text-[10px] text-indigo-400/80 font-bold uppercase tracking-widest mb-1">Avg Entry Distance</p>
+                    <p className="text-3xl font-black text-indigo-400">{averagingPlan.averageEntryPrice.toFixed(1)}<span className="text-lg text-indigo-500/50">p</span></p>
+                    <p className="text-xs text-slate-500 mt-1">Breakeven is here</p>
+                  </div>
+                </div>
+
+                <div className={`${glassCard} flex-1 overflow-hidden flex flex-col`}>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-sm text-slate-300 whitespace-nowrap">
+                      <thead className="bg-white/[0.02] text-slate-400 border-b border-white/[0.05]">
+                        <tr>
+                          <th className="px-6 py-4 font-bold uppercase tracking-wider text-[10px]">Layer</th>
+                          <th className="px-6 py-4 font-bold uppercase tracking-wider text-[10px] text-indigo-400/80">Distance (Pips)</th>
+                          <th className="px-6 py-4 font-bold uppercase tracking-wider text-[10px] text-amber-400/80">Lot Size</th>
+                          <th className="px-6 py-4 font-bold uppercase tracking-wider text-[10px]">SL (Pips)</th>
+                          <th className="px-6 py-4 font-bold uppercase tracking-wider text-[10px] text-rose-400/80">Risk ($)</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {averagingPlan.layers.map((row, i) => (
+                          <tr key={i} className="border-b border-white/[0.02] hover:bg-white/[0.02] transition-colors">
+                            <td className="px-6 py-3.5 font-bold text-slate-500">#{row.layer}</td>
+                            <td className="px-6 py-3.5 font-mono text-indigo-300">+{row.entryDistance}</td>
+                            <td className="px-6 py-3.5 font-bold text-amber-400 bg-amber-500/5">{row.lot}</td>
+                            <td className="px-6 py-3.5 font-mono text-slate-400">{row.slDistance}</td>
+                            <td className="px-6 py-3.5 font-mono text-rose-400 font-medium">-${row.risk.toLocaleString(undefined, { maximumFractionDigits: 1 })}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
