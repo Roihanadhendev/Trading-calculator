@@ -138,12 +138,12 @@ export default function TradingSuperApp() {
     const sequenceRiskAmount = globalBalance * (seqRiskPercent / 100);
     const sequenceRewardAmount = sequenceRiskAmount * seqRrRatio;
     const targetCapital = seqTargetBalance;
-    
+
     const winCount = Math.round(seqTradesCount * (seqWinRate / 100));
     const lossCount = seqTradesCount - winCount;
     let baseOutcomes = [];
-    for(let i=0; i<winCount; i++) baseOutcomes.push('WIN');
-    for(let i=0; i<lossCount; i++) baseOutcomes.push('LOSS');
+    for (let i = 0; i < winCount; i++) baseOutcomes.push('WIN');
+    for (let i = 0; i < lossCount; i++) baseOutcomes.push('LOSS');
 
     const shuffledOutcomes = shuffleArray(baseOutcomes);
     let currentCapital = globalBalance;
@@ -158,7 +158,7 @@ export default function TradingSuperApp() {
         isBusted = true;
         break;
       }
-      
+
       const outcome = shuffledOutcomes[i];
       const pnl = outcome === 'WIN' ? sequenceRewardAmount : -sequenceRiskAmount;
       currentCapital += pnl;
@@ -170,7 +170,7 @@ export default function TradingSuperApp() {
         data.push({ trade: i + 1, equity: currentCapital, result: outcome, pnl: pnl });
         break;
       }
-      
+
       data.push({ trade: i + 1, equity: currentCapital, result: outcome, pnl: pnl });
 
       if (currentCapital >= targetCapital) {
@@ -192,9 +192,9 @@ export default function TradingSuperApp() {
 
   const averagingPlan = useMemo(() => {
     let layersData = [];
-    let pipStep = avgLayers > 0 ? avgSlPips / avgLayers : 0; 
+    let pipStep = avgLayers > 0 ? avgSlPips / avgLayers : 0;
     let totalRisk = 0;
-    
+
     // Calculate lot sizes based on strategy
     let lots = [];
     if (avgLotStrategy === 'flat') {
@@ -203,36 +203,36 @@ export default function TradingSuperApp() {
     } else if (avgLotStrategy === 'multiplier') {
       let a = 0;
       if (avgMultiplier === 1) {
-         a = avgTotalLot / avgLayers;
-         lots = Array(avgLayers).fill(a);
+        a = avgTotalLot / avgLayers;
+        lots = Array(avgLayers).fill(a);
       } else {
-         a = avgTotalLot / ((1 - Math.pow(avgMultiplier, avgLayers)) / (1 - avgMultiplier));
-         for (let i = 0; i < avgLayers; i++) {
-            lots.push(a * Math.pow(avgMultiplier, i));
-         }
+        a = avgTotalLot / ((1 - Math.pow(avgMultiplier, avgLayers)) / (1 - avgMultiplier));
+        for (let i = 0; i < avgLayers; i++) {
+          lots.push(a * Math.pow(avgMultiplier, i));
+        }
       }
     } else if (avgLotStrategy === 'custom') {
-       const parsedLots = avgCustomLotsStr.split(',').map(s => Number(s.trim())).filter(n => !isNaN(n));
-       for(let i=0; i<avgLayers; i++) {
-         if (i < parsedLots.length) {
-            lots.push(parsedLots[i]);
-         } else {
-            lots.push(parsedLots.length > 0 ? parsedLots[parsedLots.length - 1] : 0.01);
-         }
-       }
+      const parsedLots = avgCustomLotsStr.split(',').map(s => Number(s.trim())).filter(n => !isNaN(n));
+      for (let i = 0; i < avgLayers; i++) {
+        if (i < parsedLots.length) {
+          lots.push(parsedLots[i]);
+        } else {
+          lots.push(parsedLots.length > 0 ? parsedLots[parsedLots.length - 1] : 0.01);
+        }
+      }
     }
 
     // Rounding to nearest 0.01
     lots = lots.map(l => Math.max(0.01, Math.round(l * 100) / 100));
 
     const trueTotalLot = lots.reduce((acc, val) => acc + val, 0);
-    
+
     for (let i = 0; i < avgLayers; i++) {
-      const entryDistance = i * pipStep; 
+      const entryDistance = i * pipStep;
       const slDistance = avgSlPips - entryDistance;
       const lot = lots[i];
       const risk = lot * slDistance * pipValue;
-      
+
       totalRisk += risk;
 
       layersData.push({
@@ -253,9 +253,156 @@ export default function TradingSuperApp() {
   const glassCard = "bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] shadow-2xl rounded-2xl";
   const glassInput = "w-full bg-black/20 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:border-indigo-500/50 focus:ring-2 focus:ring-indigo-500/20 transition-all outline-none backdrop-blur-sm";
 
+  // === XAU/USD Scalping SOP State ===
+  const xauTabs = ['pre', 'active', 'setup', 'calc', 'journal', 'danger'];
+  const xauChecklist = {
+    pre: [
+      'Cek kondisi fisik dan mental — jika tidak prima, skip trading hari ini.',
+      'Buka Forex Factory dan catat jam berita high-impact XAUUSD hari ini.',
+      'Analisis bias H1 XAUUSD: bullish, bearish, atau ranging?',
+      'Tandai level S/R mayor, OB/FVG aktif, dan area liquidity jelas.',
+      'Cek Volume Profile hari ini: POC, VAH, dan VAL di mana?',
+      'Tentukan 2 skenario: IF naik → entry di mana | IF turun → entry di mana.',
+      'Hitung lot size untuk setiap skenario (SL 50–70 poin, risiko 2%).',
+      'Set alert harga di zona entry yang sudah diidentifikasi.'
+    ],
+    active: [
+      'Entry hanya jika minimal 2 konfluens terpenuhi dan setup sesuai A/B/C/D.',
+      'Pasang SL sebelum klik Buy/Sell — tidak ada trade tanpa SL.',
+      'Catat trade: waktu, arah, SL, alasan entry singkat di HP atau jurnal.',
+      'Jika profit 1R, geser SL ke breakeven.',
+      'Jika sinyal reversal kuat muncul sebelum TP, pertimbangkan partial atau full close.',
+      'Jika daily loss 5% tercapai, tutup semua dan off platform.',
+      'Jika sudah 3 trade hari ini, tutup platform. Profit atau loss — cukup.',
+      'Dilarang full margin, revenge trade, atau entry tanpa setup jelas.'
+    ],
+    post: [
+      'Review setiap trade: apakah entry sesuai setup A/B/C/D?',
+      'Screenshot chart entry terbaik dan entry yang menyimpang dari SOP.',
+      'Evaluasi: ada pelanggaran aturan hari ini? Catat dengan jujur.',
+      'Hitung akumulasi equity hari ini.',
+      'Setiap Jumat: hitung performa mingguan (win rate, RR, total P/L).'
+    ]
+  };
+
+  const [xauTab, setXauTab] = useState('pre');
+  const [xauChecks, setXauChecks] = useState({ pre: Array(8).fill(false), active: Array(8).fill(false), post: Array(5).fill(false) });
+  const [xauOpenSetup, setXauOpenSetup] = useState('A');
+  const [xauForm, setXauForm] = useState({ setup: '', direction: '', pl: '', conf: '', sop: '', notes: '' });
+  const [xauTrades, setXauTrades] = useState([]);
+  const [xauError, setXauError] = useState('');
+  const [xauCommit, setXauCommit] = useState('');
+
+  const xauSetupCards = [
+    {
+      key: 'A',
+      label: 'Breakout + Retest S/R',
+      color: 'from-indigo-500/20 to-indigo-500/5',
+      tone: 'text-indigo-400',
+      detail: 'Breakout impulsif di S/R mayor, entry saat retest dengan rejection candle atau pin bar.',
+      rr: '1:2',
+      sl: '50–70p',
+      tf: 'M5',
+      body: 'Trigger: candle impulsif + volume tinggi menembus S/R. Konfirmasi: rejection/pin bar saat retest. SL: 50–70p di bawah/atas level breakout.'
+    },
+    {
+      key: 'B',
+      label: 'Pullback ke OB / FVG',
+      color: 'from-emerald-500/20 to-emerald-500/5',
+      tone: 'text-emerald-400',
+      detail: 'Setelah BOS di M15/M30, entry pullback ke OB/FVG confluent dengan S/R mayor.',
+      rr: '1:2',
+      sl: '+10–15p',
+      tf: 'M15/M30',
+      body: 'Trigger: BOS teridentifikasi. Konfirmasi: rejection/engulfing candle di OB/FVG. SL: di luar OB/FVG + buffer 10–15 poin.'
+    },
+    {
+      key: 'C',
+      label: 'Reversal Premium/Discount',
+      color: 'from-amber-500/20 to-amber-500/5',
+      tone: 'text-amber-400',
+      detail: 'Fibonacci retracement — buy di discount, sell di premium.',
+      rr: '1:1.5',
+      sl: '71% Fib',
+      tf: 'Fib + OB',
+      body: 'Tool: Fibonacci retracement swing high → low. Entry buy di discount, sell di premium. SL: beyond Fib 70.5%.'
+    },
+    {
+      key: 'D',
+      label: 'Liquidity Sweep + Reversal',
+      color: 'from-rose-500/20 to-rose-500/5',
+      tone: 'text-rose-400',
+      detail: 'Stop hunt di equal highs/lows, entry setelah konfirmasi reversal. RR tertinggi.',
+      rr: '1:3',
+      sl: '+10p wick',
+      tf: 'Tertinggi',
+      body: 'Target: equal highs/lows atau swing high/low jelas. Konfirmasi: wick panjang + engulfing/pin bar reversal. SL: di atas/bawah wick sweep + buffer.'
+    }
+  ];
+
+  const toggleXauCheck = (group, index) => {
+    setXauChecks(prev => ({
+      ...prev,
+      [group]: prev[group].map((value, i) => i === index ? !value : value)
+    }));
+  };
+
+  const xauRiskInfo = useMemo(() => {
+    const risk = globalBalance * 0.02;
+    const dailyLimit = globalBalance * 0.05;
+    const lot = risk / 60;
+    return { risk, dailyLimit, lot };
+  }, [globalBalance]);
+
+  const xauJournalSummary = useMemo(() => {
+    const done = xauTrades.filter((trade) => trade.pl !== null && trade.pl !== '');
+    const wins = done.filter((trade) => Number(trade.pl) > 0).length;
+    const total = done.reduce((sum, trade) => sum + Number(trade.pl || 0), 0);
+    const winRate = done.length ? Math.round((wins / done.length) * 100) : null;
+
+    return { done, wins, total, winRate, count: xauTrades.length };
+  }, [xauTrades]);
+
+  const handleXauFormChange = (field, value) => {
+    setXauForm(prev => ({ ...prev, [field]: value }));
+  };
+
+  const handleXauSubmit = () => {
+    const { setup, direction, conf, sop } = xauForm;
+    setXauError('');
+
+    if (!setup || !direction) {
+      setXauError('Isi setup dan arah terlebih dahulu sebelum menyimpan trade.');
+      return;
+    }
+
+    if (xauTrades.length >= 3) {
+      setXauError('Sudah 3 trade hari ini — sesuai SOP, stop trading sekarang. Tutup platform.');
+      return;
+    }
+
+    const nextTrade = {
+      setup,
+      direction,
+      pl: xauForm.pl === '' ? null : Number(xauForm.pl),
+      conf: conf || '—',
+      sop: sop || '—',
+      notes: xauForm.notes || '—'
+    };
+
+    setXauTrades(prev => [...prev, nextTrade]);
+    setXauForm({ setup: '', direction: '', pl: '', conf: '', sop: '', notes: '' });
+  };
+
+  const xauProgress = (group) => {
+    const values = xauChecks[group];
+    if (!values || values.length === 0) return 0;
+    return Math.round((values.filter(Boolean).length / values.length) * 100);
+  };
+
   return (
     <div className="min-h-screen bg-[#030712] bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-indigo-900/20 via-[#030712] to-[#030712] text-slate-200 font-sans flex flex-col md:flex-row selection:bg-indigo-500/30 overflow-hidden">
-      
+
       {/* Abstract Background Orbs */}
       <div className="fixed top-0 left-0 w-full h-full overflow-hidden pointer-events-none -z-10">
         <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-indigo-600/10 blur-[120px]"></div>
@@ -277,48 +424,55 @@ export default function TradingSuperApp() {
         </div>
 
         <nav className="flex-1 px-4 space-y-2 overflow-x-auto md:overflow-x-visible flex md:flex-col pb-4 md:pb-0 scrollbar-hide">
-          <button 
-            onClick={() => setActiveTab('lot-calculator')} 
+          <button
+            onClick={() => setActiveTab('lot-calculator')}
             className={`flex items-center gap-3 w-full text-left px-5 py-3.5 rounded-xl transition-all duration-300 whitespace-nowrap md:whitespace-normal group ${activeTab === 'lot-calculator' ? 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 shadow-[0_0_15px_rgba(99,102,241,0.1)] translate-x-1' : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-200 border border-transparent hover:translate-x-1'}`}
           >
-            <Calculator size={18} className={activeTab === 'lot-calculator' ? 'text-indigo-400' : 'text-slate-500 group-hover:text-slate-300 transition-colors'} /> 
+            <Calculator size={18} className={activeTab === 'lot-calculator' ? 'text-indigo-400' : 'text-slate-500 group-hover:text-slate-300 transition-colors'} />
             <span className="font-medium">Lot Calculator</span>
           </button>
-          <button 
-            onClick={() => setActiveTab('compounding')} 
+          <button
+            onClick={() => setActiveTab('compounding')}
             className={`flex items-center gap-3 w-full text-left px-5 py-3.5 rounded-xl transition-all duration-300 whitespace-nowrap md:whitespace-normal group ${activeTab === 'compounding' ? 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 shadow-[0_0_15px_rgba(99,102,241,0.1)] translate-x-1' : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-200 border border-transparent hover:translate-x-1'}`}
           >
-            <TrendingUp size={18} className={activeTab === 'compounding' ? 'text-indigo-400' : 'text-slate-500 group-hover:text-slate-300 transition-colors'} /> 
+            <TrendingUp size={18} className={activeTab === 'compounding' ? 'text-indigo-400' : 'text-slate-500 group-hover:text-slate-300 transition-colors'} />
             <span className="font-medium">Compounding Plan</span>
           </button>
-          <button 
-            onClick={() => setActiveTab('monte-carlo')} 
+          <button
+            onClick={() => setActiveTab('monte-carlo')}
             className={`flex items-center gap-3 w-full text-left px-5 py-3.5 rounded-xl transition-all duration-300 whitespace-nowrap md:whitespace-normal group ${activeTab === 'monte-carlo' ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20 shadow-[0_0_15px_rgba(245,158,11,0.1)] translate-x-1' : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-200 border border-transparent hover:translate-x-1'}`}
           >
-            <PieChart size={18} className={activeTab === 'monte-carlo' ? 'text-amber-400' : 'text-slate-500 group-hover:text-slate-300 transition-colors'} /> 
+            <PieChart size={18} className={activeTab === 'monte-carlo' ? 'text-amber-400' : 'text-slate-500 group-hover:text-slate-300 transition-colors'} />
             <span className="font-medium flex-1">Monte Carlo</span>
             <span className={`text-[9px] px-2 py-0.5 rounded-full border font-bold uppercase tracking-wider ${activeTab === 'monte-carlo' ? 'bg-amber-500/20 text-amber-400 border-amber-500/30' : 'bg-white/5 text-slate-500 border-white/10'}`}>PRO</span>
           </button>
-          <button 
-            onClick={() => setActiveTab('sequence-risk')} 
+          <button
+            onClick={() => setActiveTab('sequence-risk')}
             className={`flex items-center gap-3 w-full text-left px-5 py-3.5 rounded-xl transition-all duration-300 whitespace-nowrap md:whitespace-normal group ${activeTab === 'sequence-risk' ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20 shadow-[0_0_15px_rgba(244,63,94,0.1)] translate-x-1' : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-200 border border-transparent hover:translate-x-1'}`}
           >
-            <AlertTriangle size={18} className={activeTab === 'sequence-risk' ? 'text-rose-400' : 'text-slate-500 group-hover:text-slate-300 transition-colors'} /> 
+            <AlertTriangle size={18} className={activeTab === 'sequence-risk' ? 'text-rose-400' : 'text-slate-500 group-hover:text-slate-300 transition-colors'} />
             <span className="font-medium flex-1">Trade Sequence</span>
           </button>
-          <button 
-            onClick={() => setActiveTab('drawdown-consequence')} 
+          <button
+            onClick={() => setActiveTab('drawdown-consequence')}
             className={`flex items-center gap-3 w-full text-left px-5 py-3.5 rounded-xl transition-all duration-300 whitespace-nowrap md:whitespace-normal group ${activeTab === 'drawdown-consequence' ? 'bg-purple-500/10 text-purple-400 border border-purple-500/20 shadow-[0_0_15px_rgba(168,85,247,0.1)] translate-x-1' : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-200 border border-transparent hover:translate-x-1'}`}
           >
-            <TrendingDown size={18} className={activeTab === 'drawdown-consequence' ? 'text-purple-400' : 'text-slate-500 group-hover:text-slate-300 transition-colors'} /> 
+            <TrendingDown size={18} className={activeTab === 'drawdown-consequence' ? 'text-purple-400' : 'text-slate-500 group-hover:text-slate-300 transition-colors'} />
             <span className="font-medium flex-1">Drawdown Math</span>
           </button>
-          <button 
-            onClick={() => setActiveTab('averaging-planner')} 
+          <button
+            onClick={() => setActiveTab('averaging-planner')}
             className={`flex items-center gap-3 w-full text-left px-5 py-3.5 rounded-xl transition-all duration-300 whitespace-nowrap md:whitespace-normal group ${activeTab === 'averaging-planner' ? 'bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 shadow-[0_0_15px_rgba(6,182,212,0.1)] translate-x-1' : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-200 border border-transparent hover:translate-x-1'}`}
           >
-            <Layers size={18} className={activeTab === 'averaging-planner' ? 'text-cyan-400' : 'text-slate-500 group-hover:text-slate-300 transition-colors'} /> 
+            <Layers size={18} className={activeTab === 'averaging-planner' ? 'text-cyan-400' : 'text-slate-500 group-hover:text-slate-300 transition-colors'} />
             <span className="font-medium flex-1">Averaging Plan</span>
+          </button>
+          <button
+            onClick={() => setActiveTab('xau-sop')}
+            className={`flex items-center gap-3 w-full text-left px-5 py-3.5 rounded-xl transition-all duration-300 whitespace-nowrap md:whitespace-normal group ${activeTab === 'xau-sop' ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20 shadow-[0_0_15px_rgba(245,158,11,0.1)] translate-x-1' : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-200 border border-transparent hover:translate-x-1'}`}
+          >
+            <Target size={18} className={activeTab === 'xau-sop' ? 'text-amber-400' : 'text-slate-500 group-hover:text-slate-300 transition-colors'} />
+            <span className="font-medium flex-1">XAU/USD SOP</span>
           </button>
         </nav>
 
@@ -335,10 +489,10 @@ export default function TradingSuperApp() {
                 <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
                   <DollarSign size={14} className="text-slate-400 group-focus-within:text-indigo-400 transition-colors" />
                 </div>
-                <input 
-                  type="number" 
-                  value={globalBalance} 
-                  onChange={(e) => setGlobalBalance(Number(e.target.value))} 
+                <input
+                  type="number"
+                  value={globalBalance}
+                  onChange={(e) => setGlobalBalance(Number(e.target.value))}
                   className={`${glassInput} pl-9 text-base font-semibold tracking-wide`}
                 />
               </div>
@@ -349,10 +503,10 @@ export default function TradingSuperApp() {
                 <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
                   <DollarSign size={14} className="text-slate-400 group-focus-within:text-indigo-400 transition-colors" />
                 </div>
-                <input 
-                  type="number" 
-                  value={pipValue} 
-                  onChange={(e) => setPipValue(Number(e.target.value))} 
+                <input
+                  type="number"
+                  value={pipValue}
+                  onChange={(e) => setPipValue(Number(e.target.value))}
                   className={`${glassInput} pl-9 font-mono`}
                 />
               </div>
@@ -394,16 +548,16 @@ export default function TradingSuperApp() {
                       </span>
                     </div>
                     <div className="relative w-full h-2 bg-black/40 rounded-full mt-2">
-                      <input 
-                        type="range" min="0.5" max="30" step="0.5" 
-                        value={riskPercent} 
-                        onChange={(e) => setRiskPercent(Number(e.target.value))} 
-                        className="absolute top-0 w-full h-full opacity-0 cursor-pointer z-10" 
+                      <input
+                        type="range" min="0.5" max="30" step="0.5"
+                        value={riskPercent}
+                        onChange={(e) => setRiskPercent(Number(e.target.value))}
+                        className="absolute top-0 w-full h-full opacity-0 cursor-pointer z-10"
                       />
-                      <div className="absolute top-0 left-0 h-full bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full" style={{width: `${(riskPercent / 30) * 100}%`}}></div>
-                      <div className="absolute top-1/2 -translate-y-1/2 w-4 h-4 bg-white rounded-full shadow-[0_0_10px_rgba(255,255,255,0.5)] pointer-events-none transition-all" style={{left: `calc(${(riskPercent / 30) * 100}% - 8px)`}}></div>
+                      <div className="absolute top-0 left-0 h-full bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full" style={{ width: `${(riskPercent / 30) * 100}%` }}></div>
+                      <div className="absolute top-1/2 -translate-y-1/2 w-4 h-4 bg-white rounded-full shadow-[0_0_10px_rgba(255,255,255,0.5)] pointer-events-none transition-all" style={{ left: `calc(${(riskPercent / 30) * 100}% - 8px)` }}></div>
                     </div>
-                    
+
                     <div className="flex justify-end gap-2 mt-4">
                       <button onClick={() => setRiskPercent(1)} className="px-4 py-1.5 bg-white/5 hover:bg-white/10 rounded-lg text-xs font-medium text-slate-300 transition-all border border-white/5 hover:border-white/10">Safe (1%)</button>
                       <button onClick={() => setRiskPercent(3)} className="px-4 py-1.5 bg-white/5 hover:bg-white/10 rounded-lg text-xs font-medium text-slate-300 transition-all border border-white/5 hover:border-white/10">Moderate (3%)</button>
@@ -473,7 +627,7 @@ export default function TradingSuperApp() {
 
         {activeTab === 'compounding' && (
           <div className="max-w-6xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-8 duration-700 ease-out">
-             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
               <div className="flex flex-col gap-2">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-semibold w-fit mb-2">
                   <Target size={14} />
@@ -619,14 +773,14 @@ export default function TradingSuperApp() {
                     <Percent size={14} className="text-amber-400" /> Real Win Rate (%)
                   </label>
                   <div className="relative w-full h-2 bg-black/40 rounded-full mt-2 mb-6">
-                    <input 
-                      type="range" min="10" max="90" step="5" 
-                      value={winRate} 
-                      onChange={(e) => setWinRate(Number(e.target.value))} 
-                      className="absolute top-0 w-full h-full opacity-0 cursor-pointer z-10" 
+                    <input
+                      type="range" min="10" max="90" step="5"
+                      value={winRate}
+                      onChange={(e) => setWinRate(Number(e.target.value))}
+                      className="absolute top-0 w-full h-full opacity-0 cursor-pointer z-10"
                     />
-                    <div className="absolute top-0 left-0 h-full bg-gradient-to-r from-amber-600 to-amber-400 rounded-full" style={{width: `${(winRate - 10) / 80 * 100}%`}}></div>
-                    <div className="absolute top-1/2 -translate-y-1/2 w-4 h-4 bg-white rounded-full shadow-[0_0_10px_rgba(255,255,255,0.5)] pointer-events-none transition-all" style={{left: `calc(${(winRate - 10) / 80 * 100}% - 8px)`}}></div>
+                    <div className="absolute top-0 left-0 h-full bg-gradient-to-r from-amber-600 to-amber-400 rounded-full" style={{ width: `${(winRate - 10) / 80 * 100}%` }}></div>
+                    <div className="absolute top-1/2 -translate-y-1/2 w-4 h-4 bg-white rounded-full shadow-[0_0_10px_rgba(255,255,255,0.5)] pointer-events-none transition-all" style={{ left: `calc(${(winRate - 10) / 80 * 100}% - 8px)` }}></div>
                   </div>
                   <div className="text-4xl font-black text-amber-400 tracking-tighter drop-shadow-[0_0_10px_rgba(245,158,11,0.2)]">{winRate}<span className="text-2xl text-amber-500/50">%</span></div>
                   <p className="text-[10px] text-slate-500 mt-2 uppercase tracking-wider font-semibold">Retail average: 35% - 45%</p>
@@ -643,8 +797,8 @@ export default function TradingSuperApp() {
                   </div>
                 </div>
 
-                <button 
-                  onClick={runMonteCarlo} 
+                <button
+                  onClick={runMonteCarlo}
                   className="w-full py-3.5 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 text-white rounded-xl text-sm font-bold transition-all flex justify-center items-center gap-2 hover:shadow-[0_0_20px_rgba(255,255,255,0.05)] active:scale-95"
                 >
                   <RefreshCcw size={16} /> Re-roll Simulation
@@ -654,7 +808,7 @@ export default function TradingSuperApp() {
               {/* Chart */}
               <div className={`lg:col-span-3 ${glassCard} p-6 lg:p-8 h-[500px] flex flex-col relative overflow-hidden`}>
                 <div className="absolute top-0 right-0 w-full h-full bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-amber-900/5 via-transparent to-transparent pointer-events-none"></div>
-                
+
                 <h3 className="text-sm font-bold text-slate-200 uppercase tracking-widest mb-1 z-10">5 Multiverse Paths</h3>
                 <p className="text-xs text-slate-500 mb-6 z-10">Lines dipping sharply indicate severe drawdowns from consecutive losses.</p>
 
@@ -726,7 +880,7 @@ export default function TradingSuperApp() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
-              <button 
+              <button
                 onClick={runSequenceSimulation}
                 className="col-span-1 flex flex-col items-center justify-center gap-3 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 transition-all py-8 rounded-2xl shadow-xl hover:shadow-[0_0_20px_rgba(255,255,255,0.05)] active:scale-95 group"
               >
@@ -774,19 +928,19 @@ export default function TradingSuperApp() {
                       <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.03)" vertical={false} />
                       <XAxis dataKey="trade" stroke="#64748b" tick={{ fill: '#64748b', fontSize: 12 }} tickLine={false} axisLine={false} />
                       <YAxis stroke="#64748b" tick={{ fill: '#64748b', fontSize: 12 }} tickLine={false} axisLine={false} domain={[0, 'dataMax + 1000']} />
-                      <RechartsTooltip 
+                      <RechartsTooltip
                         contentStyle={{ backgroundColor: 'rgba(3,7,18,0.85)', backdropFilter: 'blur(12px)', borderColor: 'rgba(255,255,255,0.1)', borderRadius: '12px', color: '#f8fafc', boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5)' }}
                         itemStyle={{ fontSize: '13px', fontWeight: 'bold' }}
                         labelFormatter={(label) => `Trade #${label}`}
                       />
                       <ReferenceLine y={globalBalance} stroke="rgba(255,255,255,0.1)" strokeDasharray="3 3" />
-                      <Line 
-                        type="monotone" 
-                        dataKey="equity" 
-                        stroke={busted ? "#f43f5e" : "#10b981"} 
+                      <Line
+                        type="monotone"
+                        dataKey="equity"
+                        stroke={busted ? "#f43f5e" : "#10b981"}
                         strokeWidth={3}
                         dot={{ r: 4, fill: busted ? "#f43f5e" : "#10b981", strokeWidth: 0 }}
-                        activeDot={{ r: 6, stroke: '#030712', strokeWidth: 2 }} 
+                        activeDot={{ r: 6, stroke: '#030712', strokeWidth: 2 }}
                       />
                     </LineChart>
                   </ResponsiveContainer>
@@ -862,14 +1016,14 @@ export default function TradingSuperApp() {
                       <span className="text-4xl font-black text-rose-400 tracking-tighter drop-shadow-[0_0_10px_rgba(244,63,94,0.2)]">-{drawdownPercent}<span className="text-2xl text-rose-500/50">%</span></span>
                     </div>
                     <div className="relative w-full h-2 bg-black/40 rounded-full mt-4 mb-6">
-                      <input 
-                        type="range" min="1" max="99" step="1" 
-                        value={drawdownPercent} 
-                        onChange={(e) => setDrawdownPercent(Number(e.target.value))} 
-                        className="absolute top-0 w-full h-full opacity-0 cursor-pointer z-10" 
+                      <input
+                        type="range" min="1" max="99" step="1"
+                        value={drawdownPercent}
+                        onChange={(e) => setDrawdownPercent(Number(e.target.value))}
+                        className="absolute top-0 w-full h-full opacity-0 cursor-pointer z-10"
                       />
-                      <div className="absolute top-0 left-0 h-full bg-gradient-to-r from-rose-400 to-rose-600 rounded-full" style={{width: `${drawdownPercent}%`}}></div>
-                      <div className="absolute top-1/2 -translate-y-1/2 w-4 h-4 bg-white rounded-full shadow-[0_0_10px_rgba(255,255,255,0.5)] pointer-events-none transition-all" style={{left: `calc(${drawdownPercent}% - 8px)`}}></div>
+                      <div className="absolute top-0 left-0 h-full bg-gradient-to-r from-rose-400 to-rose-600 rounded-full" style={{ width: `${drawdownPercent}%` }}></div>
+                      <div className="absolute top-1/2 -translate-y-1/2 w-4 h-4 bg-white rounded-full shadow-[0_0_10px_rgba(255,255,255,0.5)] pointer-events-none transition-all" style={{ left: `calc(${drawdownPercent}% - 8px)` }}></div>
                     </div>
                   </div>
 
@@ -880,7 +1034,7 @@ export default function TradingSuperApp() {
                     </div>
                     <div className="bg-rose-950/20 rounded-xl p-4 border border-rose-500/10">
                       <p className="text-xs text-rose-500/70 uppercase tracking-wider font-semibold mb-1">Sisa Saldo (-{drawdownPercent}%)</p>
-                      <p className="text-xl font-bold text-rose-400">${(globalBalance * (1 - drawdownPercent/100)).toLocaleString(undefined, { maximumFractionDigits: 2 })}</p>
+                      <p className="text-xl font-bold text-rose-400">${(globalBalance * (1 - drawdownPercent / 100)).toLocaleString(undefined, { maximumFractionDigits: 2 })}</p>
                     </div>
                   </div>
                 </div>
@@ -888,36 +1042,36 @@ export default function TradingSuperApp() {
 
               {/* Output Result */}
               <div className={`lg:col-span-7 ${glassCard} p-8 relative overflow-hidden group`}>
-                 <div className="absolute inset-0 bg-gradient-to-br from-purple-500/10 to-indigo-500/10 rounded-2xl blur-xl group-hover:blur-2xl transition-all duration-500 opacity-50"></div>
-                 <div className="relative z-10 h-full flex flex-col justify-center">
-                    <div className="bg-gradient-to-br from-purple-950/40 to-slate-900/90 backdrop-blur-xl border border-purple-500/30 p-8 rounded-2xl shadow-2xl relative overflow-hidden h-full flex flex-col items-center justify-center text-center">
-                      <div className="absolute top-[-50%] right-[-50%] w-full h-full bg-purple-500/10 blur-[80px] rounded-full pointer-events-none"></div>
-                      
-                      <div className="p-3 bg-purple-500/10 rounded-full border border-purple-500/20 mb-4 inline-block">
-                        <TrendingUp size={24} className="text-purple-400" />
-                      </div>
-                      <h3 className="text-sm font-bold text-purple-300 uppercase tracking-widest mb-6 opacity-80">Upaya Recovery Dibutuhkan</h3>
-                      
-                      <div className="flex items-baseline gap-2 mb-4 justify-center">
-                        <span className="text-emerald-400 text-3xl font-bold">+</span>
-                        <span className="text-7xl md:text-8xl font-black text-white tracking-tighter drop-shadow-[0_0_15px_rgba(255,255,255,0.2)]">
-                          {((drawdownPercent / (100 - drawdownPercent)) * 100).toFixed(1)}
-                        </span>
-                        <span className="text-3xl text-purple-400 font-bold">%</span>
-                      </div>
+                <div className="absolute inset-0 bg-gradient-to-br from-purple-500/10 to-indigo-500/10 rounded-2xl blur-xl group-hover:blur-2xl transition-all duration-500 opacity-50"></div>
+                <div className="relative z-10 h-full flex flex-col justify-center">
+                  <div className="bg-gradient-to-br from-purple-950/40 to-slate-900/90 backdrop-blur-xl border border-purple-500/30 p-8 rounded-2xl shadow-2xl relative overflow-hidden h-full flex flex-col items-center justify-center text-center">
+                    <div className="absolute top-[-50%] right-[-50%] w-full h-full bg-purple-500/10 blur-[80px] rounded-full pointer-events-none"></div>
 
-                      <p className="text-slate-300/80 text-sm md:text-base max-w-md mx-auto mt-4">
-                        Untuk memulihkan modal dari sisa <span className="text-rose-400 font-bold">${(globalBalance * (1 - drawdownPercent/100)).toLocaleString(undefined, { maximumFractionDigits: 2 })}</span> kembali ke <span className="text-emerald-400 font-bold">${globalBalance.toLocaleString()}</span>, Anda harus mencetak profit sebesar <strong className="text-white">{((drawdownPercent / (100 - drawdownPercent)) * 100).toFixed(1)}%</strong>.
-                      </p>
-
-                      {drawdownPercent >= 50 && (
-                        <div className="mt-6 text-rose-400 text-xs flex items-start text-left gap-3 bg-rose-950/30 border border-rose-500/20 p-4 rounded-xl">
-                          <AlertTriangle size={16} className="shrink-0 mt-0.5" />
-                          <span>Drawdown {drawdownPercent}% sangat mematikan. Anda harus mengembalikan uang tersebut berlipat ganda hanya untuk mencapai titik impas. Ini adalah alasan institusi menghindari drawdown besar.</span>
-                        </div>
-                      )}
+                    <div className="p-3 bg-purple-500/10 rounded-full border border-purple-500/20 mb-4 inline-block">
+                      <TrendingUp size={24} className="text-purple-400" />
                     </div>
-                 </div>
+                    <h3 className="text-sm font-bold text-purple-300 uppercase tracking-widest mb-6 opacity-80">Upaya Recovery Dibutuhkan</h3>
+
+                    <div className="flex items-baseline gap-2 mb-4 justify-center">
+                      <span className="text-emerald-400 text-3xl font-bold">+</span>
+                      <span className="text-7xl md:text-8xl font-black text-white tracking-tighter drop-shadow-[0_0_15px_rgba(255,255,255,0.2)]">
+                        {((drawdownPercent / (100 - drawdownPercent)) * 100).toFixed(1)}
+                      </span>
+                      <span className="text-3xl text-purple-400 font-bold">%</span>
+                    </div>
+
+                    <p className="text-slate-300/80 text-sm md:text-base max-w-md mx-auto mt-4">
+                      Untuk memulihkan modal dari sisa <span className="text-rose-400 font-bold">${(globalBalance * (1 - drawdownPercent / 100)).toLocaleString(undefined, { maximumFractionDigits: 2 })}</span> kembali ke <span className="text-emerald-400 font-bold">${globalBalance.toLocaleString()}</span>, Anda harus mencetak profit sebesar <strong className="text-white">{((drawdownPercent / (100 - drawdownPercent)) * 100).toFixed(1)}%</strong>.
+                    </p>
+
+                    {drawdownPercent >= 50 && (
+                      <div className="mt-6 text-rose-400 text-xs flex items-start text-left gap-3 bg-rose-950/30 border border-rose-500/20 p-4 rounded-xl">
+                        <AlertTriangle size={16} className="shrink-0 mt-0.5" />
+                        <span>Drawdown {drawdownPercent}% sangat mematikan. Anda harus mengembalikan uang tersebut berlipat ganda hanya untuk mencapai titik impas. Ini adalah alasan institusi menghindari drawdown besar.</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -995,7 +1149,7 @@ export default function TradingSuperApp() {
                 <h3 className="text-sm font-bold text-slate-200 uppercase tracking-widest flex items-center gap-2">
                   <Settings size={16} className="text-cyan-400" /> Parameters
                 </h3>
-                
+
                 <div className="space-y-4">
                   <div>
                     <label className="text-[10px] text-slate-400 uppercase tracking-widest font-bold mb-2 block">Total Max Lot</label>
@@ -1011,7 +1165,7 @@ export default function TradingSuperApp() {
                       <input type="number" value={avgSlPips} onChange={(e) => setAvgSlPips(Number(e.target.value))} className={`${glassInput} font-bold text-rose-400`} />
                     </div>
                   </div>
-                  
+
                   <div className="pt-4 border-t border-white/5">
                     <label className="text-[10px] text-slate-400 uppercase tracking-widest font-bold mb-3 block">Lot Distribution Strategy</label>
                     <div className="flex bg-black/20 rounded-xl p-1 border border-white/10">
@@ -1088,6 +1242,347 @@ export default function TradingSuperApp() {
                 </div>
               </div>
             </div>
+          </div>
+        )}
+
+        {activeTab === 'xau-sop' && (
+          <div className="max-w-6xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-8 duration-700 ease-out">
+            <div className="relative overflow-hidden bg-gradient-to-r from-amber-500/10 via-amber-900/20 to-transparent p-8 md:p-10 rounded-3xl border border-amber-500/20 shadow-[0_0_40px_rgba(245,158,11,0.05)]">
+              <div className="absolute top-0 right-0 w-64 h-64 bg-amber-500/10 blur-[80px] rounded-full pointer-events-none"></div>
+              <div className="z-10 relative">
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="p-2 bg-amber-500/20 rounded-lg border border-amber-500/30">
+                    <Target size={18} className="text-amber-400" />
+                  </div>
+                  <h2 className="text-2xl md:text-3xl font-extrabold text-amber-400 tracking-tight">XAU/USD Scalping SOP</h2>
+                </div>
+                <p className="text-amber-100/60 text-sm md:text-base max-w-2xl leading-relaxed">
+                  Daily framework for disciplined XAUUSD scalping: pre-session preparation, setup selection, risk control, and post-session review.
+                </p>
+              </div>
+            </div>
+
+            <div className="bg-white/[0.02] border border-white/10 rounded-2xl p-3 overflow-x-auto">
+              <div className="flex gap-2 min-w-max">
+                {xauTabs.map((tab) => (
+                  <button
+                    key={tab}
+                    onClick={() => setXauTab(tab)}
+                    className={`px-4 py-2 rounded-xl text-[11px] font-bold uppercase tracking-[0.16em] transition-all ${xauTab === tab ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'text-slate-400 hover:bg-white/5'}`}
+                  >
+                    {tab === 'pre' && 'Pre-Session'}
+                    {tab === 'active' && 'Sesi Aktif'}
+                    {tab === 'setup' && '4 Setup'}
+                    {tab === 'calc' && 'Risk Calc'}
+                    {tab === 'journal' && 'Jurnal'}
+                    {tab === 'danger' && 'Danger Zone'}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {xauTab === 'pre' && (
+              <div className="space-y-6">
+                <div className="bg-black/20 border border-white/10 rounded-2xl p-4">
+                  <div className="mb-3 h-2 w-full bg-white/5 rounded-full overflow-hidden">
+                    <div className="h-full bg-gradient-to-r from-emerald-500 to-amber-400 rounded-full" style={{ width: `${xauProgress('pre')}%` }}></div>
+                  </div>
+                  <p className="text-xs uppercase tracking-[0.2em] text-slate-500">Checklist progress</p>
+                </div>
+                <div className="space-y-4">
+                  {xauChecklist.pre.map((item, index) => (
+                    <button
+                      key={item}
+                      onClick={() => toggleXauCheck('pre', index)}
+                      className={`w-full flex items-start gap-3 p-4 rounded-2xl border text-left transition-all ${xauChecks.pre[index] ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-100' : 'bg-white/[0.02] border-white/10 text-slate-200'}`}
+                    >
+                      <span className={`mt-1 flex h-5 w-5 items-center justify-center rounded-md border text-[11px] font-black ${xauChecks.pre[index] ? 'bg-emerald-500 text-slate-950 border-emerald-400' : 'bg-transparent text-slate-500 border-slate-600'}`}>
+                        {xauChecks.pre[index] ? '✓' : ''}
+                      </span>
+                      <span className="text-sm leading-6">{item}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {xauTab === 'active' && (
+              <div className="space-y-6">
+                <div className="bg-black/20 border border-white/10 rounded-2xl p-4">
+                  <div className="mb-3 h-2 w-full bg-white/5 rounded-full overflow-hidden">
+                    <div className="h-full bg-gradient-to-r from-rose-500 to-orange-400 rounded-full" style={{ width: `${xauProgress('active')}%` }}></div>
+                  </div>
+                  <p className="text-xs uppercase tracking-[0.2em] text-slate-500">Execution protocol</p>
+                </div>
+                <div className="space-y-4">
+                  {xauChecklist.active.map((item, index) => (
+                    <button
+                      key={item}
+                      onClick={() => toggleXauCheck('active', index)}
+                      className={`w-full flex items-start gap-3 p-4 rounded-2xl border text-left transition-all ${xauChecks.active[index] ? 'bg-rose-500/10 border-rose-500/20 text-rose-100' : 'bg-white/[0.02] border-white/10 text-slate-200'}`}
+                    >
+                      <span className={`mt-1 flex h-5 w-5 items-center justify-center rounded-md border text-[11px] font-black ${xauChecks.active[index] ? 'bg-rose-500 text-slate-950 border-rose-400' : 'bg-transparent text-slate-500 border-slate-600'}`}>
+                        {xauChecks.active[index] ? '✓' : ''}
+                      </span>
+                      <span className="text-sm leading-6">{item}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {xauTab === 'setup' && (
+              <div className="space-y-6">
+                <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+                  {xauSetupCards.map((card) => (
+                    <div key={card.key} className={`rounded-2xl border border-white/10 bg-gradient-to-br ${card.color} p-4 ${xauOpenSetup === card.key ? 'ring-1 ring-white/20' : ''}`}>
+                      <div className="flex items-center justify-between gap-4">
+                        <div className={`inline-flex h-10 w-10 items-center justify-center rounded-xl bg-slate-950/60 text-lg font-black ${card.tone}`}>{card.key}</div>
+                        <button onClick={() => setXauOpenSetup(xauOpenSetup === card.key ? '' : card.key)} className="text-[10px] uppercase tracking-[0.2em] text-slate-200">
+                          {xauOpenSetup === card.key ? 'Hide' : 'View'}
+                        </button>
+                      </div>
+
+                      <h3 className="mt-4 text-lg font-bold text-white">{card.label}</h3>
+                      <p className="mt-2 text-sm leading-6 text-slate-300">{card.detail}</p>
+
+                      <div className="mt-4 grid grid-cols-3 gap-2 text-center text-xs">
+                        <div className="rounded-xl bg-slate-950/20 p-2 border border-white/10">
+                          <div className="text-slate-400 uppercase tracking-wider">Min RR</div>
+                          <div className={`mt-2 font-bold ${card.tone}`}>{card.rr}</div>
+                        </div>
+                        <div className="rounded-xl bg-slate-950/20 p-2 border border-white/10">
+                          <div className="text-slate-400 uppercase tracking-wider">SL</div>
+                          <div className={`mt-2 font-bold ${card.tone}`}>{card.sl}</div>
+                        </div>
+                        <div className="rounded-xl bg-slate-950/20 p-2 border border-white/10">
+                          <div className="text-slate-400 uppercase tracking-wider">TF</div>
+                          <div className={`mt-2 font-bold ${card.tone}`}>{card.tf}</div>
+                        </div>
+                      </div>
+
+                      {xauOpenSetup === card.key && (
+                        <div className="mt-4 rounded-xl border border-white/10 bg-slate-950/30 p-3 text-sm leading-6 text-slate-300">
+                          {card.body}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {xauTab === 'calc' && (
+              <div className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className={`${glassCard} p-6`}>
+                    <h3 className="text-sm font-bold uppercase tracking-[0.2em] text-slate-300 mb-5">Risk rule</h3>
+                    <div className="space-y-4 text-sm text-slate-300">
+                      <div className="flex justify-between border-b border-white/10 pb-3"><span>Risk per trade</span><span className="font-bold text-amber-400">2%</span></div>
+                      <div className="flex justify-between border-b border-white/10 pb-3"><span>Daily loss cap</span><span className="font-bold text-rose-400">5%</span></div>
+                      <div className="flex justify-between border-b border-white/10 pb-3"><span>Max trade/day</span><span className="font-bold text-emerald-400">3 trades</span></div>
+                      <div className="flex justify-between"><span>SL XAUUSD</span><span className="font-bold text-white">50–70 poin</span></div>
+                    </div>
+                  </div>
+
+                  <div className="bg-gradient-to-br from-amber-500/15 to-slate-900/80 border border-amber-500/20 rounded-2xl p-6 shadow-2xl">
+                    <div className="text-[10px] uppercase tracking-[0.2em] text-amber-200/70 mb-3">Lot size permitted</div>
+                    <div className="flex items-baseline gap-3 mb-4">
+                      <span className="text-5xl font-black text-white tracking-tighter">{xauRiskInfo.lot.toFixed(2)}</span>
+                      <span className="text-xl font-bold text-amber-300">lot</span>
+                    </div>
+                    <p className="text-sm text-slate-300">Risk: ${xauRiskInfo.risk.toFixed(2)} | Max daily loss: ${xauRiskInfo.dailyLimit.toFixed(2)}</p>
+                  </div>
+                </div>
+
+                <div className={`${glassCard} overflow-hidden`}>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-sm text-slate-300 whitespace-nowrap">
+                      <thead className="bg-white/[0.02] text-slate-400 border-b border-white/[0.05]">
+                        <tr>
+                          <th className="px-6 py-4 font-bold uppercase tracking-wider text-[10px]">Balance</th>
+                          <th className="px-6 py-4 font-bold uppercase tracking-wider text-[10px]">Risk 2%</th>
+                          <th className="px-6 py-4 font-bold uppercase tracking-wider text-[10px]">SL 60p</th>
+                          <th className="px-6 py-4 font-bold uppercase tracking-wider text-[10px]">Lot</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {[200, 300, 400, 500].map((value) => (
+                          <tr key={value} className="border-b border-white/[0.02]">
+                            <td className="px-6 py-3 font-mono">${value}</td>
+                            <td className="px-6 py-3 font-mono">${(value * 0.02).toFixed(2)}</td>
+                            <td className="px-6 py-3">60p</td>
+                            <td className="px-6 py-3 font-bold text-emerald-400">{((value * 0.02) / 60).toFixed(2)} lot</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {xauTab === 'journal' && (
+              <div className="space-y-6">
+                <div className={`${glassCard} p-6`}>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                    <div>
+                      <label className="text-[10px] uppercase tracking-[0.18em] text-slate-400 block mb-2">Setup</label>
+                      <select value={xauForm.setup} onChange={(e) => handleXauFormChange('setup', e.target.value)} className={glassInput}>
+                        <option value="">Pilih...</option>
+                        <option value="A">A — Breakout</option>
+                        <option value="B">B — OB/FVG</option>
+                        <option value="C">C — Fibonacci</option>
+                        <option value="D">D — Liquidity Sweep</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-[10px] uppercase tracking-[0.18em] text-slate-400 block mb-2">Arah</label>
+                      <select value={xauForm.direction} onChange={(e) => handleXauFormChange('direction', e.target.value)} className={glassInput}>
+                        <option value="">Pilih...</option>
+                        <option value="BUY">BUY</option>
+                        <option value="SELL">SELL</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-[10px] uppercase tracking-[0.18em] text-slate-400 block mb-2">P/L (R)</label>
+                      <input type="number" step="0.5" value={xauForm.pl} onChange={(e) => handleXauFormChange('pl', e.target.value)} placeholder="e.g. 2 atau -1" className={glassInput} />
+                    </div>
+                    <div>
+                      <label className="text-[10px] uppercase tracking-[0.18em] text-slate-400 block mb-2">Konfluens</label>
+                      <select value={xauForm.conf} onChange={(e) => handleXauFormChange('conf', e.target.value)} className={glassInput}>
+                        <option value="">Berapa?</option>
+                        <option value="2">2 faktor</option>
+                        <option value="3">3 faktor</option>
+                        <option value="4">4 faktor</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-[10px] uppercase tracking-[0.18em] text-slate-400 block mb-2">Sesuai SOP?</label>
+                      <select value={xauForm.sop} onChange={(e) => handleXauFormChange('sop', e.target.value)} className={glassInput}>
+                        <option value="">Pilih...</option>
+                        <option value="ya">Ya, sesuai SOP</option>
+                        <option value="tidak">Ada pelanggaran</option>
+                      </select>
+                    </div>
+                    <div className="flex items-end">
+                      <button onClick={handleXauSubmit} className="w-full py-3 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 font-black uppercase tracking-[0.12em] text-[10px]">Simpan trade</button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] uppercase tracking-[0.18em] text-slate-400 block mb-2">Lesson learned</label>
+                    <textarea value={xauForm.notes} onChange={(e) => handleXauFormChange('notes', e.target.value)} rows="3" placeholder="Kenapa entry? Pelanggaran SOP? Yang dipelajari?" className={`${glassInput} min-h-[90px] resize-none`} />
+                  </div>
+
+                  {xauError && <div className="mt-3 rounded-xl border border-rose-500/20 bg-rose-500/10 px-3 py-2 text-sm text-rose-200">{xauError}</div>}
+                </div>
+
+                <div className={`${glassCard} overflow-hidden`}>
+                  <div className="p-6 border-b border-white/5">
+                    <h3 className="text-sm font-bold uppercase tracking-[0.2em] text-slate-300">Log trade hari ini</h3>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-sm text-slate-300 whitespace-nowrap">
+                      <thead className="bg-white/[0.02] text-slate-400 border-b border-white/[0.05]">
+                        <tr>
+                          <th className="px-6 py-4 font-bold uppercase tracking-wider text-[10px]">#</th>
+                          <th className="px-6 py-4 font-bold uppercase tracking-wider text-[10px]">Setup</th>
+                          <th className="px-6 py-4 font-bold uppercase tracking-wider text-[10px]">Arah</th>
+                          <th className="px-6 py-4 font-bold uppercase tracking-wider text-[10px]">Konfluens</th>
+                          <th className="px-6 py-4 font-bold uppercase tracking-wider text-[10px]">P/L (R)</th>
+                          <th className="px-6 py-4 font-bold uppercase tracking-wider text-[10px]">SOP</th>
+                          <th className="px-6 py-4 font-bold uppercase tracking-wider text-[10px]">Notes</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {xauTrades.length === 0 ? (
+                          <tr>
+                            <td colSpan="7" className="px-6 py-8 text-center text-slate-500">Belum ada trade yang dicatat hari ini.</td>
+                          </tr>
+                        ) : (
+                          xauTrades.map((trade, index) => (
+                            <tr key={`${trade.setup}-${index}`} className="border-b border-white/[0.02]">
+                              <td className="px-6 py-3">{index + 1}</td>
+                              <td className="px-6 py-3">Setup {trade.setup}</td>
+                              <td className={`px-6 py-3 font-bold ${trade.direction === 'BUY' ? 'text-emerald-400' : 'text-rose-400'}`}>{trade.direction}</td>
+                              <td className="px-6 py-3">{trade.conf}</td>
+                              <td className={`px-6 py-3 font-mono font-bold ${Number(trade.pl || 0) > 0 ? 'text-emerald-400' : Number(trade.pl || 0) < 0 ? 'text-rose-400' : 'text-slate-400'}`}>
+                                {trade.pl === null ? '—' : `${Number(trade.pl) > 0 ? '+' : ''}${Number(trade.pl).toFixed(1)}R`}
+                              </td>
+                              <td className={`px-6 py-3 ${trade.sop === 'ya' ? 'text-emerald-400' : trade.sop === 'tidak' ? 'text-rose-400' : 'text-slate-400'}`}>
+                                {trade.sop === 'ya' ? 'sesuai' : trade.sop === 'tidak' ? 'pelanggaran' : '—'}
+                              </td>
+                              <td className="px-6 py-3 text-slate-400">{trade.notes}</td>
+                            </tr>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                  <div className="grid grid-cols-3 gap-4 p-6 border-t border-white/5 bg-white/[0.01]">
+                    <div className="rounded-xl bg-white/[0.02] border border-white/10 p-4">
+                      <div className="text-[10px] uppercase tracking-[0.2em] text-slate-500">Total trade</div>
+                      <div className="mt-2 text-2xl font-black text-white">{xauJournalSummary.count}/3</div>
+                    </div>
+                    <div className="rounded-xl bg-white/[0.02] border border-white/10 p-4">
+                      <div className="text-[10px] uppercase tracking-[0.2em] text-slate-500">Win rate</div>
+                      <div className="mt-2 text-2xl font-black text-amber-400">{xauJournalSummary.winRate === null ? '—' : `${xauJournalSummary.winRate}%`}</div>
+                    </div>
+                    <div className="rounded-xl bg-white/[0.02] border border-white/10 p-4">
+                      <div className="text-[10px] uppercase tracking-[0.2em] text-slate-500">Total P/L</div>
+                      <div className={`mt-2 text-2xl font-black ${xauJournalSummary.total >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                        {xauJournalSummary.total >= 0 ? '+' : ''}{xauJournalSummary.total.toFixed(1)}R
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {xauTab === 'danger' && (
+              <div className="space-y-6">
+                <div className="rounded-2xl border border-rose-500/20 bg-rose-500/5 p-5 text-sm text-rose-100/90">
+                  Baca ini setiap kali ada dorongan untuk melanggar. Bukan untuk menghakimi — tapi pengingat keras sebelum membuat keputusan impulsif.
+                </div>
+
+                <div className="space-y-4">
+                  <div className="rounded-2xl border border-rose-500/20 bg-rose-500/5 p-5">
+                    <div className="text-[10px] uppercase tracking-[0.2em] text-rose-300 mb-2">Fatal #1</div>
+                    <h3 className="text-xl font-bold text-white mb-2">Full margin untuk recover loss</h3>
+                    <p className="text-sm leading-6 text-slate-200">Ini kebiasaan paling berbahaya. Satu trade full margin yang salah arah bisa menghapus semua kerja keras sebelumnya dalam hitungan menit.</p>
+                    <div className="mt-4 rounded-xl border border-rose-500/20 bg-slate-950/40 p-3 text-sm text-rose-100">Lot size tidak pernah melebihi batas 2% risiko per trade — tidak peduli seberapa yakin dengan setupnya.</div>
+                  </div>
+
+                  <div className="rounded-2xl border border-rose-500/20 bg-rose-500/5 p-5">
+                    <div className="text-[10px] uppercase tracking-[0.2em] text-rose-300 mb-2">Fatal #2</div>
+                    <h3 className="text-xl font-bold text-white mb-2">Revenge trade setelah loss</h3>
+                    <p className="text-sm leading-6 text-slate-200">Setelah loss, otak otomatis ingin 'balik modal' — ini bukan logika, ini emosi. Trade dalam kondisi emosi hampir selalu menghasilkan loss kedua yang lebih besar.</p>
+                    <div className="mt-4 rounded-xl border border-rose-500/20 bg-slate-950/40 p-3 text-sm text-rose-100">Setelah loss, tutup platform dan istirahat minimal 20 menit. Setelah 2 loss berturut-turut, stop trading hari itu.</div>
+                  </div>
+
+                  <div className="rounded-2xl border border-rose-500/20 bg-rose-500/5 p-5">
+                    <div className="text-[10px] uppercase tracking-[0.2em] text-rose-300 mb-2">Fatal #3</div>
+                    <h3 className="text-xl font-bold text-white mb-2">Overtrading — lebih dari 3 posisi</h3>
+                    <p className="text-sm leading-6 text-slate-200">Target 1–3 trade per hari sudah ditetapkan. Membuka lebih dari 3 posisi adalah tanda kamu sudah keluar dari sistem.</p>
+                    <div className="mt-4 rounded-xl border border-rose-500/20 bg-slate-950/40 p-3 text-sm text-rose-100">Jika sudah 3 trade hari ini, platform ditutup. Profit atau loss — cukup.</div>
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-amber-500/20 bg-amber-500/5 p-5 text-center">
+                  <p className="text-lg italic text-amber-100/90">"XAUUSD memberi peluang setiap hari — tugasku bukan menangkap semua, melainkan menangkap yang terbaik dengan risiko yang terukur."</p>
+                  <button
+                    onClick={() => setXauCommit('Komitmen tercatat — hari ini saya tidak akan full margin, tidak akan revenge trade, dan tidak akan overtrade.')}
+                    className="mt-4 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 px-5 py-3 text-sm font-black uppercase tracking-[0.14em] text-slate-950"
+                  >
+                    Saya berkomitmen hari ini
+                  </button>
+                  {xauCommit && <div className="mt-4 text-sm text-emerald-300">{xauCommit}</div>}
+                </div>
+              </div>
+            )}
+
+            {xauTab === 'post' && null}
           </div>
         )}
       </div>
