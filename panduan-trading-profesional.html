@@ -1,0 +1,1458 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Panduan Trading Profesional — Volume Profile · Order Flow · Supply & Demand</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap');
+
+  :root {
+    --gold: #D4A843;
+    --gold-light: #F0CC70;
+    --gold-dim: #8A6A1E;
+    --bg: #0A0B0E;
+    --surface: #111318;
+    --surface2: #181C24;
+    --surface3: #1E2330;
+    --border: rgba(212,168,67,0.15);
+    --border-strong: rgba(212,168,67,0.35);
+    --text: #E8E4D8;
+    --text-muted: #7A7870;
+    --text-dim: #4A4840;
+    --green: #2ECC71;
+    --red: #E74C3C;
+    --blue: #4A9EDA;
+    --purple: #8B6BDA;
+    --teal: #1ABC9C;
+    --orange: #E67E22;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1.7;
+    min-height: 100vh;
+  }
+
+  /* ── HERO ── */
+  .hero {
+    position: relative;
+    padding: 80px 40px 60px;
+    border-bottom: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -120px; right: -80px;
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, rgba(212,168,67,0.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .hero-label::before { content: ''; display: block; width: 24px; height: 1px; background: var(--gold); }
+  .hero h1 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: clamp(28px, 4vw, 48px);
+    font-weight: 700;
+    line-height: 1.15;
+    color: #fff;
+    max-width: 680px;
+    margin-bottom: 20px;
+  }
+  .hero h1 span { color: var(--gold); }
+  .hero-sub {
+    color: var(--text-muted);
+    max-width: 560px;
+    font-size: 15px;
+    margin-bottom: 36px;
+  }
+  .hero-stats {
+    display: flex;
+    gap: 32px;
+    flex-wrap: wrap;
+  }
+  .stat {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .stat-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 22px;
+    color: var(--gold);
+    font-weight: 700;
+  }
+  .stat-label { font-size: 11px; color: var(--text-muted); letter-spacing: 0.05em; }
+
+  /* ── NAV ── */
+  .nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(10,11,14,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 40px;
+    display: flex;
+    gap: 0;
+    overflow-x: auto;
+  }
+  .nav a {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-muted);
+    text-decoration: none;
+    padding: 14px 18px;
+    white-space: nowrap;
+    border-bottom: 2px solid transparent;
+    transition: color 0.2s, border-color 0.2s;
+    letter-spacing: 0.03em;
+  }
+  .nav a:hover { color: var(--gold); border-bottom-color: var(--gold-dim); }
+
+  /* ── LAYOUT ── */
+  .container { max-width: 1000px; margin: 0 auto; padding: 0 40px; }
+
+  section {
+    padding: 64px 40px;
+    max-width: 1000px;
+    margin: 0 auto;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .section-eyebrow {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    color: var(--gold-dim);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  h2 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: clamp(20px, 2.5vw, 28px);
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 8px;
+  }
+
+  h3 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 8px;
+    margin-top: 32px;
+  }
+
+  h4 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--gold);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    margin-top: 24px;
+  }
+
+  p { color: var(--text-muted); margin-bottom: 14px; }
+  p strong { color: var(--text); font-weight: 500; }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px 28px;
+    margin: 16px 0;
+  }
+  .card.gold-accent { border-left: 3px solid var(--gold); }
+  .card.green-accent { border-left: 3px solid var(--green); }
+  .card.red-accent { border-left: 3px solid var(--red); }
+  .card.blue-accent { border-left: 3px solid var(--blue); }
+  .card.purple-accent { border-left: 3px solid var(--purple); }
+  .card.teal-accent { border-left: 3px solid var(--teal); }
+  .card.orange-accent { border-left: 3px solid var(--orange); }
+
+  .card-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    color: #fff;
+    margin-bottom: 8px;
+  }
+  .card-body { color: var(--text-muted); font-size: 14px; }
+
+  /* ── GRID ── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 20px 0; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 20px 0; }
+
+  @media (max-width: 700px) {
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    section, .hero, .nav { padding-left: 20px; padding-right: 20px; }
+  }
+
+  /* ── PILL TAGS ── */
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  .tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    padding: 4px 10px;
+    border-radius: 4px;
+    letter-spacing: 0.06em;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .tag-gold { background: rgba(212,168,67,0.12); color: var(--gold); border: 1px solid rgba(212,168,67,0.25); }
+  .tag-green { background: rgba(46,204,113,0.1); color: var(--green); border: 1px solid rgba(46,204,113,0.2); }
+  .tag-red { background: rgba(231,76,60,0.1); color: var(--red); border: 1px solid rgba(231,76,60,0.2); }
+  .tag-blue { background: rgba(74,158,218,0.1); color: var(--blue); border: 1px solid rgba(74,158,218,0.2); }
+  .tag-purple { background: rgba(139,107,218,0.1); color: var(--purple); border: 1px solid rgba(139,107,218,0.2); }
+
+  /* ── CODE BLOCK ── */
+  .code-block {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 18px 20px;
+    margin: 14px 0;
+    color: #C8D0E0;
+    line-height: 1.8;
+    overflow-x: auto;
+  }
+  .code-block .comment { color: var(--text-dim); }
+  .code-block .key { color: var(--gold); }
+  .code-block .val { color: var(--teal); }
+  .code-block .op { color: var(--purple); }
+
+  /* ── STEP LIST ── */
+  .steps { list-style: none; counter-reset: steps; margin: 20px 0; }
+  .steps li {
+    counter-increment: steps;
+    position: relative;
+    padding: 20px 20px 20px 56px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 10px;
+  }
+  .steps li::before {
+    content: counter(steps);
+    position: absolute;
+    left: 16px;
+    top: 20px;
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--gold);
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--gold-dim);
+    border-radius: 50%;
+  }
+  .steps li .step-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 600;
+    color: #fff;
+    font-size: 14px;
+    margin-bottom: 4px;
+  }
+  .steps li p { margin-bottom: 0; font-size: 13px; }
+
+  /* ── CHECKLIST ── */
+  .checklist { list-style: none; margin: 12px 0; }
+  .checklist li {
+    padding: 8px 0 8px 28px;
+    position: relative;
+    font-size: 14px;
+    color: var(--text-muted);
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+  .checklist li::before {
+    content: '▸';
+    position: absolute;
+    left: 4px;
+    color: var(--gold-dim);
+    font-size: 12px;
+  }
+  .checklist li strong { color: var(--text); }
+
+  /* ── TABLE ── */
+  .table-wrap { overflow-x: auto; margin: 20px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead tr { background: var(--surface2); }
+  th {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 600;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--gold);
+    padding: 12px 16px;
+    text-align: left;
+    border-bottom: 1px solid var(--border-strong);
+  }
+  td {
+    padding: 12px 16px;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  td strong { color: var(--text); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(212,168,67,0.02); }
+
+  /* ── ALERT BOXES ── */
+  .alert {
+    padding: 16px 20px;
+    border-radius: 8px;
+    margin: 16px 0;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .alert-warning {
+    background: rgba(230,126,34,0.08);
+    border: 1px solid rgba(230,126,34,0.25);
+    color: #D4956A;
+  }
+  .alert-info {
+    background: rgba(74,158,218,0.08);
+    border: 1px solid rgba(74,158,218,0.25);
+    color: #7AB8DE;
+  }
+  .alert-success {
+    background: rgba(46,204,113,0.08);
+    border: 1px solid rgba(46,204,113,0.25);
+    color: #5DC88A;
+  }
+  .alert-danger {
+    background: rgba(231,76,60,0.08);
+    border: 1px solid rgba(231,76,60,0.25);
+    color: #E8857A;
+  }
+  .alert strong { color: inherit; font-weight: 600; }
+
+  /* ── PRICE LEVEL VISUAL ── */
+  .price-ladder {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    margin: 20px 0;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+  }
+  .pl-header {
+    display: grid;
+    grid-template-columns: 100px 1fr 80px;
+    gap: 0;
+    padding: 10px 16px;
+    background: var(--surface3);
+    border-bottom: 1px solid var(--border);
+    color: var(--text-dim);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .pl-row {
+    display: grid;
+    grid-template-columns: 100px 1fr 80px;
+    align-items: center;
+    padding: 8px 16px;
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+    gap: 0;
+  }
+  .pl-row.supply { background: rgba(231,76,60,0.06); }
+  .pl-row.demand { background: rgba(46,204,113,0.06); }
+  .pl-row.poc { background: rgba(212,168,67,0.1); border-top: 1px solid var(--gold-dim); border-bottom: 1px solid var(--gold-dim); }
+  .pl-price { color: var(--text); font-weight: 700; }
+  .pl-bar-wrap { padding: 0 12px; }
+  .pl-bar {
+    height: 10px;
+    border-radius: 2px;
+    display: inline-block;
+  }
+  .pl-bar.supply { background: rgba(231,76,60,0.5); }
+  .pl-bar.demand { background: rgba(46,204,113,0.5); }
+  .pl-bar.poc { background: var(--gold); }
+  .pl-label { color: var(--text-muted); font-size: 10px; text-align: right; }
+
+  /* ── SESSION CLOCK ── */
+  .session-bar {
+    display: flex;
+    height: 36px;
+    border-radius: 8px;
+    overflow: hidden;
+    margin: 16px 0;
+    border: 1px solid var(--border);
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+  }
+  .session-seg {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    font-weight: 700;
+  }
+  .seg-asia { background: rgba(139,107,218,0.2); color: var(--purple); width: 25%; }
+  .seg-london { background: rgba(74,158,218,0.2); color: var(--blue); width: 35%; }
+  .seg-ny { background: rgba(212,168,67,0.2); color: var(--gold); width: 25%; }
+  .seg-off { background: rgba(255,255,255,0.03); color: var(--text-dim); width: 15%; }
+
+  /* ── TRADE SETUP CARD ── */
+  .setup-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    margin: 16px 0;
+  }
+  .setup-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+  }
+  .setup-type {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    color: #fff;
+  }
+  .setup-body { padding: 20px 24px; }
+  .setup-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    font-size: 13px;
+  }
+  .setup-row:last-child { border-bottom: none; }
+  .setup-key { color: var(--text-dim); font-family: 'Space Mono', monospace; font-size: 11px; letter-spacing: 0.06em; }
+  .setup-val { color: var(--text); font-weight: 500; }
+  .setup-val.green { color: var(--green); }
+  .setup-val.red { color: var(--red); }
+  .setup-val.gold { color: var(--gold); }
+
+  /* ── DIVIDER ── */
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin: 40px 0 20px;
+  }
+  .divider-line { flex: 1; height: 1px; background: var(--border); }
+  .divider-text {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    padding: 40px;
+    border-top: 1px solid var(--border);
+    text-align: center;
+  }
+  footer p { font-size: 12px; color: var(--text-dim); margin-bottom: 4px; }
+  .footer-gold { color: var(--gold); font-family: 'Space Mono', monospace; font-size: 11px; }
+
+  /* ── INTERACTIVE CHECKLIST ── */
+  .interactive-check {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin: 16px 0;
+  }
+  .check-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  .check-item:last-child { border-bottom: none; }
+  .check-item input[type="checkbox"] {
+    appearance: none;
+    width: 18px; height: 18px;
+    min-width: 18px;
+    border: 1px solid var(--gold-dim);
+    border-radius: 4px;
+    cursor: pointer;
+    position: relative;
+    background: transparent;
+    transition: background 0.15s, border-color 0.15s;
+    margin-top: 1px;
+  }
+  .check-item input[type="checkbox"]:checked {
+    background: var(--gold);
+    border-color: var(--gold);
+  }
+  .check-item input[type="checkbox"]:checked::after {
+    content: '✓';
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    color: var(--bg);
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .check-item label {
+    font-size: 13px;
+    color: var(--text-muted);
+    cursor: pointer;
+    line-height: 1.5;
+  }
+  .check-item label strong { color: var(--text); }
+  .check-item.checked label { text-decoration: line-through; opacity: 0.5; }
+
+  /* ── PROGRESS BAR ── */
+  .progress-wrap { margin-top: 16px; }
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+    letter-spacing: 0.08em;
+  }
+  .progress-track {
+    height: 4px;
+    background: var(--surface3);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--gold);
+    border-radius: 2px;
+    width: 0%;
+    transition: width 0.4s ease;
+  }
+
+  /* ── MINI CHART VISUAL ── */
+  .chart-visual {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    margin: 16px 0;
+    position: relative;
+    overflow: hidden;
+  }
+  .chart-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  /* ── TOOLTIP ── */
+  [data-tip] { position: relative; cursor: help; border-bottom: 1px dashed var(--gold-dim); }
+  [data-tip]:hover::after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--surface3);
+    border: 1px solid var(--border-strong);
+    color: var(--text);
+    font-size: 11px;
+    padding: 8px 12px;
+    border-radius: 6px;
+    white-space: nowrap;
+    z-index: 999;
+    font-style: normal;
+    font-family: 'Inter', sans-serif;
+    max-width: 260px;
+    white-space: normal;
+    text-align: center;
+  }
+
+  /* pulse dot */
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+  .live-dot {
+    display: inline-block;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: pulse 2s infinite;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+
+  .section-intro {
+    color: var(--text-muted);
+    max-width: 680px;
+    margin-bottom: 32px;
+    font-size: 15px;
+    line-height: 1.75;
+  }
+
+  .highlight-box {
+    background: linear-gradient(135deg, rgba(212,168,67,0.08) 0%, rgba(212,168,67,0.03) 100%);
+    border: 1px solid var(--gold-dim);
+    border-radius: 12px;
+    padding: 24px 28px;
+    margin: 24px 0;
+  }
+  .highlight-box p { color: var(--text); margin-bottom: 0; }
+  .highlight-box strong { color: var(--gold); }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin: 20px 0;
+  }
+  @media (max-width: 640px) { .two-col { grid-template-columns: 1fr; } }
+
+  .mono { font-family: 'Space Mono', monospace; }
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-label">Trading Handbook · Edisi Profesional</div>
+  <h1>Volume Profile + Order Flow<br><span>Supply & Demand</span></h1>
+  <p class="hero-sub">Panduan lengkap dari konsultan dan trader profesional — mulai dari mencari setup, membaca konfluensi, hingga eksekusi presisi pada Gold dan seluruh pair komoditas.</p>
+  <div class="hero-stats">
+    <div class="stat"><span class="stat-num">5</span><span class="stat-label">Framework Utama</span></div>
+    <div class="stat"><span class="stat-num">3</span><span class="stat-label">Fase Analisis</span></div>
+    <div class="stat"><span class="stat-num">XAUUSD</span><span class="stat-label">Fokus Utama</span></div>
+    <div class="stat"><span class="stat-num">R:R 1:3</span><span class="stat-label">Target Minimum</span></div>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav class="nav">
+  <a href="#filosofi">Filosofi</a>
+  <a href="#aplikasi">Aplikasi</a>
+  <a href="#volume-profile">Volume Profile</a>
+  <a href="#order-flow">Order Flow</a>
+  <a href="#supply-demand">Supply & Demand</a>
+  <a href="#gold">Gold Setup</a>
+  <a href="#workflow">Workflow Harian</a>
+  <a href="#checklist">Checklist</a>
+  <a href="#manajemen">Risk Management</a>
+</nav>
+
+<!-- ═══════════════════════════════════════ -->
+<!-- SECTION 1: FILOSOFI -->
+<!-- ═══════════════════════════════════════ -->
+<section id="filosofi">
+  <div class="section-eyebrow">Bagian 01</div>
+  <h2>Filosofi Trading Institusional</h2>
+  <p class="section-intro">Sebelum belajar alat, pahami dulu <em>cara berpikir</em> yang benar. Retail trader kalah bukan karena kurang indikator — tapi karena tidak memahami dari mana harga benar-benar bergerak.</p>
+
+  <div class="highlight-box">
+    <p><strong>"Harga bergerak bukan karena indikator — tapi karena keputusan order besar dari institusi, bank, dan fund manager yang meninggalkan jejak di volume."</strong></p>
+  </div>
+
+  <div class="grid-3">
+    <div class="card gold-accent">
+      <div class="card-title">🏛️ Siapa yang menggerakkan pasar?</div>
+      <div class="card-body">Institusi (bank, hedge fund, market maker) menempatkan order ratusan juta dolar. Mereka tidak bisa masuk sekaligus — mereka butuh zona harga untuk mengakumulasi posisi secara bertahap.</div>
+    </div>
+    <div class="card blue-accent">
+      <div class="card-title">📍 Di mana mereka masuk?</div>
+      <div class="card-body">Di level harga yang punya <strong>value</strong> — zona Supply & Demand, POC Volume Profile, dan area dengan orderblock dari pergerakan impulsif sebelumnya.</div>
+    </div>
+    <div class="card teal-accent">
+      <div class="card-title">🔍 Bagaimana kita tahu?</div>
+      <div class="card-body">Melalui jejak yang mereka tinggalkan: volume cluster, delta orderflow, DOM absorption — inilah alat yang kita pakai untuk membaca "sidik jari" institusi.</div>
+    </div>
+  </div>
+
+  <h3>Tiga lapisan analisis</h3>
+  <div class="steps">
+    <li>
+      <div class="step-title">Konteks Makro (Timeframe Besar)</div>
+      <p>H4, Daily, Weekly — tentukan apakah pasar sedang dalam tren besar, distribusi, atau akumulasi. Jangan pernah trade melawan tren besar kecuali ada sinyal reversal yang sangat kuat.</p>
+    </li>
+    <li>
+      <div class="step-title">Identifikasi Zona (Timeframe Menengah)</div>
+      <p>H1, M30 — tandai Supply/Demand zone, level POC Volume Profile, dan struktur pasar (Higher High/Higher Low atau sebaliknya). Di sinilah kamu menunggu harga.</p>
+    </li>
+    <li>
+      <div class="step-title">Konfirmasi & Eksekusi (Timeframe Kecil)</div>
+      <p>M5, M1 — saat harga tiba di zona, buka Order Flow dan DOM. Cari konfirmasi absorption atau delta shift sebelum masuk. Inilah perbedaan trader profesional dengan amatir.</p>
+    </li>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════ -->
+<!-- SECTION 2: APLIKASI -->
+<!-- ═══════════════════════════════════════ -->
+<section id="aplikasi">
+  <div class="section-eyebrow">Bagian 02</div>
+  <h2>Aplikasi & Tools yang Dibutuhkan</h2>
+  <p class="section-intro">Pilih platform yang menyediakan data level 2, orderflow, dan volume profile secara real-time. Berikut stack yang direkomendasikan untuk berbagai budget.</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Platform</th>
+          <th>Keunggulan</th>
+          <th>Fitur Kunci</th>
+          <th>Biaya</th>
+          <th>Cocok untuk</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Sierra Chart</strong></td>
+          <td>Platform terbaik untuk order flow & footprint</td>
+          <td>Footprint, Bid/Ask Volume, DOM, VP</td>
+          <td>~$30/bln</td>
+          <td>Futures, Forex</td>
+        </tr>
+        <tr>
+          <td><strong>Bookmap</strong></td>
+          <td>Visualisasi DOM terbaik (heatmap)</td>
+          <td>Liquidity Heatmap, DOM Replay</td>
+          <td>$89–249/bln</td>
+          <td>Futures, Crypto</td>
+        </tr>
+        <tr>
+          <td><strong>TradingView Pro+</strong></td>
+          <td>Accessible, chart terlengkap</td>
+          <td>Volume Profile, VWAP, Multi-chart</td>
+          <td>$59/bln</td>
+          <td>Semua pair</td>
+        </tr>
+        <tr>
+          <td><strong>Ninjatrader 8</strong></td>
+          <td>Order flow + automate</td>
+          <td>Footprint, Market Depth, Replay</td>
+          <td>Free (lifetime $1099)</td>
+          <td>Futures</td>
+        </tr>
+        <tr>
+          <td><strong>Quantower</strong></td>
+          <td>All-in-one, modern UI</td>
+          <td>Cluster chart, DOM, VP, TPO</td>
+          <td>Free–$50/bln</td>
+          <td>Futures, Crypto</td>
+        </tr>
+        <tr>
+          <td><strong>MT5 + Indicator</strong></td>
+          <td>Paling umum digunakan broker</td>
+          <td>VP (plugin), VWAP custom</td>
+          <td>Free (broker)</td>
+          <td>Forex, Gold</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="alert alert-info">
+    <strong>Rekomendasi untuk Gold (XAUUSD):</strong> Gunakan <strong>TradingView Pro+</strong> untuk analisis chart utama (VP + VWAP + S&D), kombinasikan dengan <strong>Bookmap</strong> atau <strong>Sierra Chart</strong> untuk order flow dan DOM saat intraday. Jika broker Forex kamu pakai MT5, pasang indikator Volume Profile dan VWAP dari Market.
+  </div>
+
+  <h3>Setup layar yang disarankan</h3>
+  <div class="two-col">
+    <div class="card green-accent">
+      <div class="card-title">Monitor Kiri — Analisis</div>
+      <div class="card-body">
+        <ul class="checklist">
+          <li><strong>H4/Daily</strong> — konteks & bias</li>
+          <li><strong>H1</strong> — Supply/Demand zone</li>
+          <li><strong>Volume Profile (Visible Range)</strong></li>
+          <li><strong>VWAP + Anchored VWAP</strong></li>
+        </ul>
+      </div>
+    </div>
+    <div class="card red-accent">
+      <div class="card-title">Monitor Kanan — Eksekusi</div>
+      <div class="card-body">
+        <ul class="checklist">
+          <li><strong>M5/M1</strong> — entry timeframe</li>
+          <li><strong>Footprint/Order Flow</strong></li>
+          <li><strong>DOM / Level 2</strong></li>
+          <li><strong>Time & Sales (Tape)</strong></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════ -->
+<!-- SECTION 3: VOLUME PROFILE -->
+<!-- ═══════════════════════════════════════ -->
+<section id="volume-profile">
+  <div class="section-eyebrow">Bagian 03</div>
+  <h2>Volume Profile — Peta Nilai Pasar</h2>
+  <p class="section-intro">Volume Profile memperlihatkan <em>di level harga mana volume terbesar terjadi</em>. Ini adalah X-ray pasar — menunjukkan di mana institusi paling aktif bertransaksi.</p>
+
+  <h3>Komponen utama Volume Profile</h3>
+
+  <div class="price-ladder">
+    <div class="pl-header">
+      <span>HARGA</span>
+      <span style="padding-left:12px">VOLUME DISTRIBUTION</span>
+      <span>TIPE</span>
+    </div>
+    <div class="pl-row supply">
+      <span class="pl-price">2420</span>
+      <div class="pl-bar-wrap"><div class="pl-bar supply" style="width:35%"></div></div>
+      <span class="pl-label" style="color:var(--red)">Supply</span>
+    </div>
+    <div class="pl-row supply">
+      <span class="pl-price">2415</span>
+      <div class="pl-bar-wrap"><div class="pl-bar supply" style="width:22%"></div></div>
+      <span class="pl-label" style="color:var(--red)">HVN</span>
+    </div>
+    <div class="pl-row">
+      <span class="pl-price">2408</span>
+      <div class="pl-bar-wrap"><div class="pl-bar supply" style="width:8%"></div></div>
+      <span class="pl-label" style="color:var(--text-dim)">LVN</span>
+    </div>
+    <div class="pl-row poc">
+      <span class="pl-price" style="color:var(--gold)">2398 ★</span>
+      <div class="pl-bar-wrap"><div class="pl-bar poc" style="width:100%"></div></div>
+      <span class="pl-label" style="color:var(--gold)">POC</span>
+    </div>
+    <div class="pl-row">
+      <span class="pl-price">2390</span>
+      <div class="pl-bar-wrap"><div class="pl-bar demand" style="width:9%"></div></div>
+      <span class="pl-label" style="color:var(--text-dim)">LVN</span>
+    </div>
+    <div class="pl-row demand">
+      <span class="pl-price">2385</span>
+      <div class="pl-bar-wrap"><div class="pl-bar demand" style="width:55%"></div></div>
+      <span class="pl-label" style="color:var(--green)">HVN</span>
+    </div>
+    <div class="pl-row demand">
+      <span class="pl-price">2378</span>
+      <div class="pl-bar-wrap"><div class="pl-bar demand" style="width:28%"></div></div>
+      <span class="pl-label" style="color:var(--green)">Demand</span>
+    </div>
+  </div>
+  <p style="font-size:12px;color:var(--text-dim);margin-top:-8px">Ilustrasi Volume Profile XAUUSD — bukan data live</p>
+
+  <div class="grid-2" style="margin-top:24px">
+    <div class="card gold-accent">
+      <div class="card-title"><span data-tip="Level harga dengan volume terbanyak — paling banyak transaksi terjadi di sini">POC — Point of Control</span></div>
+      <div class="card-body">Level harga dengan volume tertinggi. Harga selalu tertarik kembali ke POC seperti magnet. Gunakan sebagai target profit dan area re-entry. <strong>Saat harga jauh dari POC → ekspektasi pull-back.</strong></div>
+    </div>
+    <div class="card blue-accent">
+      <div class="card-title"><span data-tip="70% volume terjadi di rentang ini — zona nilai wajar pasar">Value Area (VA)</span></div>
+      <div class="card-body">70% dari total volume terjadi di dalam Value Area. <strong>VAH</strong> (Value Area High) = resistance. <strong>VAL</strong> (Value Area Low) = support. Harga di luar VA cenderung balik ke dalam.</div>
+    </div>
+    <div class="card red-accent">
+      <div class="card-title"><span data-tip="Zona volume tipis — harga bergerak cepat melewatinya">LVN — Low Volume Node</span></div>
+      <div class="card-body">Area dengan sedikit volume — harga bergerak <em>sangat cepat</em> melewatinya. Gunakan sebagai area target keuntungan cepat dan zone untuk menempatkan stop loss di luar LVN.</div>
+    </div>
+    <div class="card green-accent">
+      <div class="card-title"><span data-tip="Zona volume tinggi — harga melambat atau konsolidasi">HVN — High Volume Node</span></div>
+      <div class="card-body">Area dengan volume besar — harga cenderung konsolidasi dan lambat di sini. Hindari menarget level HVN sebagai exit karena momentum akan berhenti.</div>
+    </div>
+  </div>
+
+  <div class="divider"><div class="divider-line"></div><span class="divider-text">Cara Membaca</span><div class="divider-line"></div></div>
+
+  <h3>Tipe Volume Profile & Penggunaannya</h3>
+  <div class="steps">
+    <li>
+      <div class="step-title">Visible Range VP (VRVP)</div>
+      <p>Hitung volume untuk rentang harga yang terlihat di layar. Paling dinamis — berubah saat kamu scroll chart. Gunakan untuk analisis kontekstual area yang sedang kamu lihat.</p>
+    </li>
+    <li>
+      <div class="step-title">Session VP</div>
+      <p>Hitung volume per sesi trading (Asia, London, New York). Sangat berguna untuk Gold — tiap sesi punya karakter berbeda. POC harian dari session sebelumnya sering jadi level magnet sesi berikutnya.</p>
+    </li>
+    <li>
+      <div class="step-title">Fixed Range VP</div>
+      <p>Kamu tentukan sendiri rentang harganya — misalnya dari swing high ke swing low terakhir. Ideal untuk mengidentifikasi di mana akumulasi terjadi dalam satu fase pergerakan.</p>
+    </li>
+    <li>
+      <div class="step-title">Composite VP (Weekly/Monthly)</div>
+      <p>Gabungan volume dari beberapa hari/minggu/bulan. Menunjukkan level jangka panjang yang sangat kuat. POC Weekly sering menjadi support/resistance selama berminggu-minggu.</p>
+    </li>
+  </div>
+
+  <div class="alert alert-success">
+    <strong>Strategi Emas:</strong> Saat harga break di atas Value Area High dengan volume tinggi → tunggu retest VAH yang menjadi support baru (biasanya terjadi dalam 1–3 candle) → entry dengan target POC baru atau VAH sesi sebelumnya.
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════ -->
+<!-- SECTION 4: ORDER FLOW -->
+<!-- ═══════════════════════════════════════ -->
+<section id="order-flow">
+  <div class="section-eyebrow">Bagian 04</div>
+  <h2>Order Flow — Membaca Niat Pasar</h2>
+  <p class="section-intro">Order Flow adalah cara paling akurat untuk melihat <em>apakah buyer atau seller yang lebih agresif</em> saat ini — real time, candle per candle.</p>
+
+  <div class="highlight-box">
+    <p><strong>Aturan dasar Order Flow:</strong> Market order adalah serangan — limit order adalah pertahanan. Saat banyak market buy → buyer agresif. Saat ada dinding sell limit yang menyerap semua serangan → seller sedang bertahan kuat di level itu.</p>
+  </div>
+
+  <h3>Footprint Chart — cara membacanya</h3>
+  <p>Setiap candle dibagi menjadi level harga kecil. Di tiap level terlihat: <strong>Bid volume × Ask volume</strong>. Dari sini kita bisa membaca cerita apa yang terjadi di dalam sebuah candle.</p>
+
+  <div class="two-col">
+    <div class="card green-accent">
+      <h4>Pola Bullish</h4>
+      <ul class="checklist">
+        <li><strong>Delta positif besar</strong> — lebih banyak market buy dari sell</li>
+        <li><strong>Absorption di area support</strong> — seller menjual tapi harga tidak turun, buyer menyerap</li>
+        <li><strong>Unfinished auction (bawah)</strong> — POC candle di bawah, harga belum selesai bergerak naik</li>
+        <li><strong>High volume di low candle</strong> — institusi akumulasi di bawah</li>
+        <li><strong>Delta divergence</strong> — harga turun tapi delta naik → reversal segera</li>
+      </ul>
+    </div>
+    <div class="card red-accent">
+      <h4>Pola Bearish</h4>
+      <ul class="checklist">
+        <li><strong>Delta negatif besar</strong> — lebih banyak market sell</li>
+        <li><strong>Absorption di area resistance</strong> — buyer terus beli tapi harga tidak naik</li>
+        <li><strong>Unfinished auction (atas)</strong> — POC di atas, ekspektasi turun</li>
+        <li><strong>High volume di high candle</strong> — distribusi oleh institusi</li>
+        <li><strong>Exhaustion sell</strong> — volume jual melonjak tapi harga tidak mau turun lagi</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="divider"><div class="divider-line"></div><span class="divider-text">Konsep Kunci</span><div class="divider-line"></div></div>
+
+  <h3>Delta — indikator terpenting order flow</h3>
+  <div class="grid-3">
+    <div class="card purple-accent">
+      <div class="card-title">Cumulative Delta</div>
+      <div class="card-body">Jumlah total (buy market order − sell market order) sepanjang sesi. Jika harga naik tapi cumulative delta turun → <strong>divergence bearish, hati-hati.</strong></div>
+    </div>
+    <div class="card orange-accent">
+      <div class="card-title">Delta per Candle</div>
+      <div class="card-body">Delta di setiap candle individual. Candle besar naik dengan delta negatif? Itu bearish engulfing tersembunyi — seller mengontrol meski candle terlihat bullish.</div>
+    </div>
+    <div class="card teal-accent">
+      <div class="card-title">Delta Divergence</div>
+      <div class="card-body">Pola terkuat: harga bikin Lower Low baru tapi delta bikin Higher Low → buyer menyerap agresif → reversal bullish segera. Dan sebaliknya.</div>
+    </div>
+  </div>
+
+  <h3>DOM (Depth of Market) — cara membaca antrian order</h3>
+  <p>DOM menampilkan bid dan ask yang sedang mengantri di berbagai level. Ini seperti melihat <em>medan perang sebelum pertempuran</em>.</p>
+
+  <div class="card gold-accent">
+    <div class="card-title">Apa yang perlu diperhatikan di DOM:</div>
+    <div class="card-body">
+      <ul class="checklist">
+        <li><strong>Stacked bids/asks</strong> — banyak order di satu sisi = tembok support/resistance kuat</li>
+        <li><strong>Refreshing wall</strong> — dinding order yang terus diisi ulang saat tersedot = iceberg order = institusi menyembunyikan posisi besar</li>
+        <li><strong>Spoofing</strong> — order besar yang muncul lalu hilang tanpa di-fill = manipulasi, jangan ikuti</li>
+        <li><strong>DOM pull</strong> — tiba-tiba order di satu sisi ditarik semua → harga akan bergerak cepat ke arah yang ditinggalkan</li>
+        <li><strong>Imbalance bids vs asks</strong> — rasio 70:30 ke salah satu sisi → bias arah pergerakan jangka pendek</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="alert alert-warning">
+    <strong>Peringatan untuk Forex & Gold:</strong> DOM di Forex bukan centralized — tiap broker punya likuiditas berbeda. DOM paling akurat untuk Futures (CME Gold = GC). Untuk Forex Gold (XAUUSD), gunakan order flow dari footprint + cumulative delta sebagai pengganti, dan DOM sebagai konfirmasi sekunder.
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════ -->
+<!-- SECTION 5: SUPPLY & DEMAND -->
+<!-- ═══════════════════════════════════════ -->
+<section id="supply-demand">
+  <div class="section-eyebrow">Bagian 05</div>
+  <h2>Supply & Demand — Fondasi Pergerakan Harga</h2>
+  <p class="section-intro">Supply & Demand adalah versi lebih akurat dari Support/Resistance konvensional. Bukan sekadar level harga, tapi <em>zona di mana order institusional masih menggantung</em>.</p>
+
+  <h3>Cara mengidentifikasi zona S&D yang valid</h3>
+  <div class="steps">
+    <li>
+      <div class="step-title">Cari Base (Konsolidasi) sebelum Impulsive Move</div>
+      <p>Zona S&D terbentuk ketika ada area konsolidasi (2–5 candle kecil) yang kemudian diikuti pergerakan impulsif kuat (besar, bervolume, satu arah). Base = tempat institusi memasang order.</p>
+    </li>
+    <li>
+      <div class="step-title">Identifikasi Tipe Zona</div>
+      <p><strong>RBR (Rally-Base-Rally)</strong> = Demand zone dalam uptrend. <strong>DBD (Drop-Base-Drop)</strong> = Supply zone dalam downtrend. <strong>RBD</strong> = Supply reversal. <strong>DBR</strong> = Demand reversal. Zona tipe reversal (RBD/DBR) biasanya lebih kuat.</p>
+    </li>
+    <li>
+      <div class="step-title">Validasi Kualitas Zona</div>
+      <p>Zona kuat memiliki: (1) Departure kuat — harga meninggalkan zona dengan sangat cepat dan jauh, (2) Belum pernah di-retrace sebelumnya, (3) Ada volume spike saat pertama kali terbentuk, (4) Berkorelasi dengan POC atau level Volume Profile.</p>
+    </li>
+    <li>
+      <div class="step-title">Tunggu Harga Kembali ke Zona</div>
+      <p>Jangan kejar harga. Tandai zona, pasang alert, tunggu. Saat harga kembali (retest pertama biasanya paling kuat), barulah aktifkan konfirmasi order flow sebelum entry.</p>
+    </li>
+    <li>
+      <div class="step-title">Konfirmasi dengan Order Flow</div>
+      <p>Saat harga masuk zona Demand → cek footprint: apakah ada absorption? Apakah delta mulai positif? Apakah DOM menunjukkan bid stacking? Baru masuk saat 2 dari 3 konfirmasi terpenuhi.</p>
+    </li>
+  </div>
+
+  <div class="grid-2">
+    <div class="card green-accent">
+      <h4>✅ Zona S&D Berkualitas Tinggi</h4>
+      <ul class="checklist">
+        <li>Departure candle besar dan kuat (body 60%+ dari range)</li>
+        <li>Volume spike saat departure</li>
+        <li>Zona belum pernah di-retrace</li>
+        <li>Bertepatan dengan POC atau VAH/VAL Volume Profile</li>
+        <li>Terbentuk di area round number (misalnya 2400, 2350 pada Gold)</li>
+        <li>Zona dari timeframe lebih tinggi (lebih kuat)</li>
+      </ul>
+    </div>
+    <div class="card red-accent">
+      <h4>❌ Zona S&D yang Lemah / Hindari</h4>
+      <ul class="checklist">
+        <li>Sudah pernah di-retrace 3+ kali (sudah "dihabiskan")</li>
+        <li>Departure lemah, candle kecil-kecil</li>
+        <li>Volume rendah saat zona terbentuk</li>
+        <li>Zona terlalu lebar (di atas 20 pips/poin untuk Gold)</li>
+        <li>Berlawanan dengan tren timeframe lebih tinggi</li>
+        <li>Tidak ada konfluensi dengan alat lain</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════ -->
+<!-- SECTION 6: GOLD SETUP -->
+<!-- ═══════════════════════════════════════ -->
+<section id="gold">
+  <div class="section-eyebrow">Bagian 06</div>
+  <h2>Setup Khusus Gold (XAUUSD)</h2>
+  <p class="section-intro">Gold memiliki karakteristik unik — volatil, dipengaruhi oleh sesi London dan New York, dan sangat sensitif terhadap sentimen dolar AS dan berita geopolitik.</p>
+
+  <h3>Karakter Gold yang harus dipahami</h3>
+  <div class="grid-3">
+    <div class="card purple-accent">
+      <div class="card-title">Sesi Terpenting</div>
+      <div class="card-body">London (08:00–17:00 WIB) dan New York (15:00–24:00 WIB) adalah sesi paling aktif. Overlap London-NY (15:00–17:00 WIB) = volatilitas tertinggi. Hindari hold posisi besar saat sesi Asia (kecuali ada tren kuat).</div>
+    </div>
+    <div class="card orange-accent">
+      <div class="card-title">Korelasi Penting</div>
+      <div class="card-body">Gold bergerak <em>berlawanan</em> dengan DXY (Dollar Index). Jika DXY naik kuat → Gold cenderung turun, dan sebaliknya. Selalu cek DXY H1 sebelum trade Gold.</div>
+    </div>
+    <div class="card gold-accent">
+      <div class="card-title">Level Psikologis</div>
+      <div class="card-body">Round number 2300, 2350, 2400, 2450, dst sangat penting. Institusi sering menarget dan memantul di angka bulat ratusan. Volume Profile biasanya menunjukkan POC kuat di sekitar level ini.</div>
+    </div>
+  </div>
+
+  <div class="session-bar" style="margin:24px 0 8px">
+    <div class="session-seg seg-asia">ASIA 00:00–08:00</div>
+    <div class="session-seg seg-london">LONDON 08:00–17:00</div>
+    <div class="session-seg seg-ny">NEW YORK 15:00–24:00</div>
+    <div class="session-seg seg-off">TUTUP</div>
+  </div>
+  <p style="font-size:11px;color:var(--text-dim);margin-top:4px">Waktu WIB (UTC+7) · Gold paling volatile di overlap London-NY (15:00–17:00 WIB)</p>
+
+  <div class="divider"><div class="divider-line"></div><span class="divider-text">Setup Template</span><div class="divider-line"></div></div>
+
+  <h3>Setup #1 — Demand Zone + POC Retest (Paling Sering)</h3>
+  <div class="setup-card">
+    <div class="setup-header">
+      <span class="setup-type">📈 LONG — Demand Retest</span>
+      <div class="tags">
+        <span class="tag tag-green">High Probability</span>
+        <span class="tag tag-gold">Trending Market</span>
+      </div>
+    </div>
+    <div class="setup-body">
+      <div class="setup-row">
+        <span class="setup-key">KONDISI</span>
+        <span class="setup-val">Uptrend H4/Daily. Higher Highs & Higher Lows masih terjaga.</span>
+      </div>
+      <div class="setup-row">
+        <span class="setup-key">ZONA TUNGGU</span>
+        <span class="setup-val gold">Demand zone H1 yang bertepatan dengan POC Volume Profile Daily</span>
+      </div>
+      <div class="setup-row">
+        <span class="setup-key">KONFIRMASI</span>
+        <span class="setup-val">Absorption di footprint + delta positif + DOM bid stacking</span>
+      </div>
+      <div class="setup-row">
+        <span class="setup-key">ENTRY</span>
+        <span class="setup-val">Limit order di tepi atas zona Demand (lebih aman) atau market setelah konfirmasi candle M5</span>
+      </div>
+      <div class="setup-row">
+        <span class="setup-key">STOP LOSS</span>
+        <span class="setup-val red">10–15 pips di bawah zona Demand (di bawah LVN terdekat)</span>
+      </div>
+      <div class="setup-row">
+        <span class="setup-key">TARGET 1</span>
+        <span class="setup-val green">POC sesi sebelumnya / VAH terdekat</span>
+      </div>
+      <div class="setup-row">
+        <span class="setup-key">TARGET 2</span>
+        <span class="setup-val green">Swing High terakhir / LVN berikutnya</span>
+      </div>
+      <div class="setup-row">
+        <span class="setup-key">R:R MINIMUM</span>
+        <span class="setup-val gold">1:2 (idealnya 1:3)</span>
+      </div>
+    </div>
+  </div>
+
+  <h3>Setup #2 — London Open Manipulation (Wyckoff)</h3>
+  <div class="setup-card">
+    <div class="setup-header">
+      <span class="setup-type">⚡ FADE — London Fake Breakout</span>
+      <div class="tags">
+        <span class="tag tag-blue">Intraday</span>
+        <span class="tag tag-purple">Counter-trend</span>
+      </div>
+    </div>
+    <div class="setup-body">
+      <div class="setup-row">
+        <span class="setup-key">KONDISI</span>
+        <span class="setup-val">London buka, harga spike ke luar High/Low Asian session dengan volume tipis</span>
+      </div>
+      <div class="setup-row">
+        <span class="setup-key">TANDA</span>
+        <span class="setup-val gold">Volume rendah saat spike, delta tidak mendukung arah, DOM menunjukkan absorption di ekstrem</span>
+      </div>
+      <div class="setup-row">
+        <span class="setup-key">ENTRY</span>
+        <span class="setup-val">Saat candle M5 reversal terbentuk kembali dalam Asian range + konfirmasi order flow</span>
+      </div>
+      <div class="setup-row">
+        <span class="setup-key">STOP LOSS</span>
+        <span class="setup-val red">Di atas/bawah wick yang terbentuk (5–8 pips)</span>
+      </div>
+      <div class="setup-row">
+        <span class="setup-key">TARGET</span>
+        <span class="setup-val green">POC Asian session / tengah range Asia</span>
+      </div>
+    </div>
+  </div>
+
+  <h3>Setup #3 — NY Session High Probability (Trend Continuation)</h3>
+  <div class="setup-card">
+    <div class="setup-header">
+      <span class="setup-type">🚀 MOMENTUM — NY Open Continuation</span>
+      <div class="tags">
+        <span class="tag tag-gold">High Volatility</span>
+        <span class="tag tag-green">Trending</span>
+      </div>
+    </div>
+    <div class="setup-body">
+      <div class="setup-row">
+        <span class="setup-key">KONDISI</span>
+        <span class="setup-val">London sudah membentuk arah, NY open (21:30 WIB) membentuk pullback ke area VWAP</span>
+      </div>
+      <div class="setup-row">
+        <span class="setup-key">TANDA</span>
+        <span class="setup-val gold">Harga retrace ke VWAP/Anchored VWAP yang bertepatan dengan Demand atau POC London</span>
+      </div>
+      <div class="setup-row">
+        <span class="setup-key">KONFIRMASI</span>
+        <span class="setup-val">Volume naik saat bounce dari VWAP + delta positif kembali + cumulative delta tidak lebih rendah</span>
+      </div>
+      <div class="setup-row">
+        <span class="setup-key">TARGET</span>
+        <span class="setup-val green">London High (atau Low untuk short) + extension 1.272 / 1.618 Fibonacci</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="alert alert-danger" style="margin-top:24px">
+    <strong>Hindari trading Gold saat:</strong> Rilis NFP, CPI, FOMC, Powell speech — volatilitas ekstrem tanpa pola. Tunggu 30–60 menit setelah berita besar baru analisa kembali. Cek kalender ekonomi setiap hari di Investing.com atau ForexFactory.
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════ -->
+<!-- SECTION 7: WORKFLOW HARIAN -->
+<!-- ═══════════════════════════════════════ -->
+<section id="workflow">
+  <div class="section-eyebrow">Bagian 07</div>
+  <h2>Workflow Harian — Rutinitas Trader Profesional</h2>
+  <p class="section-intro">Trader profesional bukan yang paling banyak trade — tapi yang paling disiplin dalam prosesnya. Berikut rutinitas harian yang harus dijadikan kebiasaan.</p>
+
+  <div class="two-col">
+    <div>
+      <h3>🌅 Pagi (Sebelum Sesi London)</h3>
+      <div class="steps" style="margin-top:12px">
+        <li>
+          <div class="step-title">Baca konteks makro (10 menit)</div>
+          <p>Cek berita semalam, DXY arah, sentimen pasar umum (risk-on/risk-off). Apakah ada berita besar hari ini?</p>
+        </li>
+        <li>
+          <div class="step-title">Analisis Daily & H4 (15 menit)</div>
+          <p>Update struktur pasar: apakah masih uptrend? Tandai zona Supply/Demand baru yang terbentuk. Update Volume Profile Weekly/Daily.</p>
+        </li>
+        <li>
+          <div class="step-title">Rencana trading hari ini (10 menit)</div>
+          <p>Tentukan: (1) Bias directional, (2) Level yang akan diwatch, (3) Kondisi yang harus terpenuhi sebelum entry.</p>
+        </li>
+      </div>
+    </div>
+    <div>
+      <h3>🎯 Intraday (Selama Sesi Aktif)</h3>
+      <div class="steps" style="margin-top:12px">
+        <li>
+          <div class="step-title">Monitor dengan sabar</div>
+          <p>Jangan buka banyak chart sekaligus. Fokus pada 1–2 pair yang sudah kamu analisa. Tunggu harga mendekati zona rencana.</p>
+        </li>
+        <li>
+          <div class="step-title">Aktivasi order flow saat mendekati zona</div>
+          <p>Baru buka footprint/DOM saat harga 5–10 pips dari zona. Jangan terus-menerus menatap DOM — bikin bias.</p>
+        </li>
+        <li>
+          <div class="step-title">Entry atau skip</div>
+          <p>Jika tidak ada konfirmasi order flow di zona → <strong>skip trade.</strong> No setup = no trade. Ini disiplin terpenting.</p>
+        </li>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"><div class="divider-line"></div><span class="divider-text">Malam Hari</span><div class="divider-line"></div></div>
+
+  <h3>📓 Journal & Review (30 menit)</h3>
+  <div class="card gold-accent">
+    <div class="card-body">
+      <p style="margin-bottom:12px">Journaling adalah perbedaan terbesar antara trader yang berkembang dan yang stagnan. Catat untuk setiap trade:</p>
+      <ul class="checklist">
+        <li><strong>Screenshot chart</strong> saat entry, exit, dan sesudahnya</li>
+        <li><strong>Mengapa masuk?</strong> Alasan setup dan semua konfirmasi yang ada</li>
+        <li><strong>Apa yang terjadi?</strong> Apakah sesuai rencana?</li>
+        <li><strong>Apa yang bisa diperbaiki?</strong> Timing? Sizing? Zona yang salah?</li>
+        <li><strong>Emosi saat trade?</strong> FOMO? Takut? Overconfident?</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════ -->
+<!-- SECTION 8: CHECKLIST INTERAKTIF -->
+<!-- ═══════════════════════════════════════ -->
+<section id="checklist">
+  <div class="section-eyebrow">Bagian 08</div>
+  <h2>Pre-Trade Checklist</h2>
+  <p class="section-intro">Gunakan checklist ini sebelum setiap trade. Centang semua item — jika ada yang tidak terpenuhi, pertimbangkan untuk skip trade tersebut.</p>
+
+  <div class="interactive-check" id="checklist-main">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <div class="card-title" style="margin:0">Checklist Entry Trade</div>
+      <span id="check-count" class="mono" style="font-size:12px;color:var(--gold)">0 / 10</span>
+    </div>
+
+    <div class="check-item" onclick="toggleCheck(this)">
+      <input type="checkbox">
+      <label><strong>Bias tren terbentuk</strong> — H4/Daily konfirmasi arah (HH/HL untuk long, LL/LH untuk short)</label>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <input type="checkbox">
+      <label><strong>Tidak ada berita besar</strong> dalam 1 jam ke depan (cek ForexFactory)</label>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <input type="checkbox">
+      <label><strong>Harga di zona S&D valid</strong> — zona belum pernah diretrace, departure kuat</label>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <input type="checkbox">
+      <label><strong>Konfluensi Volume Profile</strong> — zona bertepatan dengan POC, VAH, VAL, atau LVN</label>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <input type="checkbox">
+      <label><strong>VWAP mendukung</strong> — long di atas VWAP, short di bawah VWAP (sesi intraday)</label>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <input type="checkbox">
+      <label><strong>Order flow konfirmasi</strong> — absorption atau delta shift terlihat di zona</label>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <input type="checkbox">
+      <label><strong>DOM mendukung</strong> — ada bid/ask stacking di sisi yang diharapkan</label>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <input type="checkbox">
+      <label><strong>Stop Loss sudah ditentukan</strong> — di luar zona S&D, di bawah/atas LVN</label>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <input type="checkbox">
+      <label><strong>R:R minimal 1:2</strong> — target realistis berdasarkan level VP atau S&D berikutnya</label>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <input type="checkbox">
+      <label><strong>Sizing sesuai rencana</strong> — tidak lebih dari 1–2% risk per trade dari total akun</label>
+    </div>
+
+    <div class="progress-wrap" style="margin-top:16px">
+      <div class="progress-label">
+        <span>Kesiapan Trade</span>
+        <span id="pct-label">0%</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+    </div>
+    <div id="check-verdict" style="margin-top:14px;font-size:13px;color:var(--text-dim);font-style:italic"></div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════ -->
+<!-- SECTION 9: RISK MANAGEMENT -->
+<!-- ═══════════════════════════════════════ -->
+<section id="manajemen">
+  <div class="section-eyebrow">Bagian 09</div>
+  <h2>Risk Management — Bertahan untuk Profit</h2>
+  <p class="section-intro">Trader terbaik di dunia bukan yang paling sering benar — tapi yang paling sedikit rugi saat salah. Manajemen risiko adalah fondasi dari segalanya.</p>
+
+  <div class="highlight-box">
+    <p><strong>"Kamu tidak bisa mengontrol apakah trade akan profit — tapi kamu 100% mengontrol berapa besar kamu rugi."</strong></p>
+  </div>
+
+  <div class="grid-3">
+    <div class="card red-accent">
+      <div class="card-title">Risiko per Trade</div>
+      <div class="card-body">Maksimum <strong>1–2% dari total akun</strong> per trade. Akun $1000 → risiko maksimal $10–20 per trade. Ini bukan soal lot size, tapi soal berapa uang yang kamu rela hilang.</div>
+    </div>
+    <div class="card gold-accent">
+      <div class="card-title">R:R Minimum</div>
+      <div class="card-body">Selalu target minimum <strong>1:2</strong> (lebih baik 1:3). Artinya kamu bisa salah 50% dan masih break even. Dengan win rate 40% saja, R:R 1:3 masih profitable.</div>
+    </div>
+    <div class="card blue-accent">
+      <div class="card-title">Daily Loss Limit</div>
+      <div class="card-body">Tetapkan batas rugi harian: jika sudah rugi <strong>3–5% dari akun</strong> dalam sehari → berhenti trading. Jangan balas dendam pada market.</div>
+    </div>
+  </div>
+
+  <h3>Kalkulasi Posisi Size (Position Sizing)</h3>
+  <div class="code-block">
+<span class="comment">// Formula Position Sizing untuk Gold (XAUUSD)</span>
+
+<span class="key">Modal Akun</span>    = $10,000
+<span class="key">Risk per trade</span> = 1% → <span class="val">$100</span>
+<span class="key">Stop Loss</span>      = 15 pips (15 poin pada Gold)
+
+<span class="comment">// Nilai 1 pip Gold per 0.01 lot ≈ $0.1</span>
+<span class="key">Lot Size</span> = Risk / (SL × Nilai per pip)
+         = $100 / (15 × $10 per pip per 1 lot)
+         = $100 / $150
+         = <span class="val">0.67 lot</span> (bulatkan ke 0.65 lot)
+
+<span class="comment">// Untuk akun mini ($1000):</span>
+<span class="key">Risk per trade</span> = 1% → <span class="val">$10</span>
+<span class="key">Lot Size</span>       = $10 / $150 = <span class="val">0.07 lot</span>
+  </div>
+
+  <h3>Aturan Psikologi Trading</h3>
+  <ul class="checklist">
+    <li><strong>Tidak ada trade karena FOMO</strong> — jika ragu, tidak masuk. Market selalu ada peluang besok.</li>
+    <li><strong>Tidak ada revenge trading</strong> — setelah stop out, istirahat minimal 30 menit sebelum analisa ulang.</li>
+    <li><strong>Trade sesuai rencana, bukan emosi</strong> — jika setup berubah setelah entry, exit sesuai rencana awal, bukan karena takut atau serakah.</li>
+    <li><strong>Partial profit is fine</strong> — close 50% posisi di target 1, trailing stop sisanya ke target 2.</li>
+    <li><strong>Konsistensi di atas segalanya</strong> — 1 trade dengan R:R baik lebih baik dari 10 trade asal-asalan.</li>
+  </ul>
+
+  <div class="alert alert-success">
+    <strong>Target realistis untuk retail trader:</strong> Win rate 40–55% dengan R:R rata-rata 1:2 sudah menghasilkan profit konsisten jangka panjang. Fokus bukan pada menang setiap trade, tapi pada <em>kualitas eksekusi setup</em>.
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-gold">▲ XAUUSD · VOLUME PROFILE · ORDER FLOW · SUPPLY & DEMAND</div>
+  <p style="margin-top:12px">Panduan ini disusun untuk kepentingan edukasi. Seluruh trading mengandung risiko. Tidak ada jaminan profit.</p>
+  <p style="margin-top:4px">Lakukan riset mandiri dan gunakan demo account sebelum trading dengan uang nyata.</p>
+  <p style="margin-top:16px;color:var(--text-dim);font-size:11px">© 2024 · Panduan Trading Profesional · Dibuat sebagai referensi pribadi</p>
+</footer>
+
+<script>
+  // ── INTERACTIVE CHECKLIST ──
+  const total = 10;
+  function toggleCheck(item) {
+    const cb = item.querySelector('input[type="checkbox"]');
+    cb.checked = !cb.checked;
+    item.classList.toggle('checked', cb.checked);
+    updateProgress();
+  }
+  function updateProgress() {
+    const checked = document.querySelectorAll('#checklist-main input:checked').length;
+    const pct = Math.round((checked / total) * 100);
+    document.getElementById('check-count').textContent = checked + ' / ' + total;
+    document.getElementById('pct-label').textContent = pct + '%';
+    document.getElementById('progress-fill').style.width = pct + '%';
+    const v = document.getElementById('check-verdict');
+    if (checked === total) {
+      v.textContent = '✅ Semua konfirmasi terpenuhi — setup siap dieksekusi dengan disiplin.';
+      v.style.color = 'var(--green)';
+    } else if (checked >= 7) {
+      v.textContent = '⚡ Setup cukup kuat, tapi pertimbangkan kembali item yang belum tercentang.';
+      v.style.color = 'var(--gold)';
+    } else if (checked >= 4) {
+      v.textContent = '⚠️ Setup masih lemah — tunggu lebih banyak konfirmasi atau skip trade ini.';
+      v.style.color = 'var(--orange)';
+    } else {
+      v.textContent = checked > 0 ? '❌ Terlalu banyak konfirmasi yang kurang — skip trade ini.' : '';
+      v.style.color = 'var(--red)';
+    }
+  }
+
+  // ── SMOOTH SCROLL NAV ──
+  document.querySelectorAll('.nav a').forEach(a => {
+    a.addEventListener('click', e => {
+      e.preventDefault();
+      const t = document.querySelector(a.getAttribute('href'));
+      if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+
+  // ── ACTIVE NAV ──
+  const sections = document.querySelectorAll('section[id]');
+  const navLinks = document.querySelectorAll('.nav a');
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        navLinks.forEach(a => a.style.color = '');
+        const active = document.querySelector('.nav a[href="#' + e.target.id + '"]');
+        if (active) active.style.color = 'var(--gold)';
+      }
+    });
+  }, { threshold: 0.3, rootMargin: '-60px 0px -40% 0px' });
+  sections.forEach(s => observer.observe(s));
+</script>
+</body>
+</html>

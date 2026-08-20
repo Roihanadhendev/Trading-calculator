@@ -1,0 +1,1574 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SMC · ICT + Volume Profile — TradingView Guide</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&family=DM+Mono:wght@400;500&display=swap');
+
+:root {
+  --bg:       #080C10;
+  --s1:       #0D1117;
+  --s2:       #131921;
+  --s3:       #1A2232;
+  --border:   rgba(255,255,255,0.07);
+  --b2:       rgba(255,255,255,0.13);
+  --text:     #D4DCEC;
+  --muted:    #5E7080;
+  --dim:      #2E3D4E;
+  /* accent — electric cyan, rare for trading UIs */
+  --cyan:     #00D4FF;
+  --cyan-dim: #004D5E;
+  --cyan-glow:rgba(0,212,255,0.12);
+  /* semantic */
+  --bull:   #00D68F;
+  --bear:   #FF4D6A;
+  --gold:   #FFB830;
+  --purple: #A78BFA;
+  --orange: #FF8C42;
+  --blue:   #60A5FA;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:'DM Sans',sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  font-size:15px;
+  line-height:1.7;
+  overflow-x:hidden;
+}
+
+/* ─── HERO ─── */
+.hero{
+  min-height:92vh;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  padding:80px 48px 60px;
+  position:relative;
+  overflow:hidden;
+  border-bottom:1px solid var(--border);
+}
+.hero-grid{
+  position:absolute;inset:0;
+  background-image:
+    linear-gradient(rgba(0,212,255,0.03) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,212,255,0.03) 1px,transparent 1px);
+  background-size:48px 48px;
+  mask-image:radial-gradient(ellipse 80% 80% at 50% 50%,black 30%,transparent 100%);
+}
+.hero-glow{
+  position:absolute;
+  top:-200px;right:-100px;
+  width:700px;height:700px;
+  background:radial-gradient(circle,rgba(0,212,255,0.07) 0%,transparent 65%);
+  pointer-events:none;
+}
+.hero-chip{
+  display:inline-flex;align-items:center;gap:8px;
+  font-family:'DM Mono',monospace;
+  font-size:10px;letter-spacing:.18em;
+  color:var(--cyan);text-transform:uppercase;
+  border:1px solid var(--cyan-dim);
+  background:var(--cyan-glow);
+  padding:5px 14px;border-radius:20px;
+  margin-bottom:28px;width:fit-content;
+}
+.live-dot{
+  width:6px;height:6px;border-radius:50%;
+  background:var(--bull);
+  animation:pulse 2s infinite;
+}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.hero h1{
+  font-family:'Syne',sans-serif;
+  font-size:clamp(32px,5vw,64px);
+  font-weight:800;
+  line-height:1.08;
+  color:#fff;
+  max-width:760px;
+  margin-bottom:22px;
+  letter-spacing:-0.02em;
+}
+.hero h1 em{
+  font-style:normal;
+  color:var(--cyan);
+  position:relative;
+}
+.hero-sub{max-width:580px;color:var(--muted);font-size:16px;margin-bottom:44px;line-height:1.8;}
+.hero-tags{display:flex;flex-wrap:wrap;gap:10px;}
+.htag{
+  font-family:'DM Mono',monospace;font-size:11px;
+  padding:6px 14px;border-radius:6px;
+  border:1px solid;letter-spacing:.04em;
+}
+.htag-cyan{color:var(--cyan);border-color:var(--cyan-dim);background:var(--cyan-glow);}
+.htag-bull{color:var(--bull);border-color:rgba(0,214,143,.2);background:rgba(0,214,143,.06);}
+.htag-bear{color:var(--bear);border-color:rgba(255,77,106,.2);background:rgba(255,77,106,.06);}
+.htag-gold{color:var(--gold);border-color:rgba(255,184,48,.2);background:rgba(255,184,48,.06);}
+
+/* ─── NAV ─── */
+.nav{
+  position:sticky;top:0;z-index:200;
+  background:rgba(8,12,16,.88);
+  backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--border);
+  display:flex;overflow-x:auto;
+  padding:0 48px;
+}
+.nav::-webkit-scrollbar{display:none}
+.nav a{
+  font-family:'DM Mono',monospace;
+  font-size:11px;letter-spacing:.06em;
+  color:var(--muted);text-decoration:none;
+  padding:16px 16px;white-space:nowrap;
+  border-bottom:2px solid transparent;
+  transition:.2s;text-transform:uppercase;
+}
+.nav a:hover,.nav a.active{color:var(--cyan);border-bottom-color:var(--cyan);}
+
+/* ─── LAYOUT ─── */
+section{
+  padding:72px 48px;
+  border-bottom:1px solid var(--border);
+  max-width:1100px;margin:0 auto;
+}
+.eyebrow{
+  font-family:'DM Mono',monospace;
+  font-size:10px;letter-spacing:.2em;
+  color:var(--cyan);text-transform:uppercase;
+  margin-bottom:12px;
+}
+h2{
+  font-family:'Syne',sans-serif;
+  font-size:clamp(22px,3vw,36px);
+  font-weight:700;color:#fff;
+  margin-bottom:10px;letter-spacing:-.01em;
+}
+h3{
+  font-family:'Syne',sans-serif;
+  font-size:18px;font-weight:600;
+  color:var(--text);margin:36px 0 10px;
+}
+h4{
+  font-family:'DM Mono',monospace;
+  font-size:11px;letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--cyan);margin:24px 0 10px;
+}
+p{color:var(--muted);margin-bottom:14px;}
+p strong{color:var(--text);font-weight:500;}
+.lead{color:var(--text);font-size:16px;max-width:700px;margin-bottom:32px;line-height:1.8;}
+
+/* ─── CARDS ─── */
+.card{
+  background:var(--s1);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:24px 28px;
+  margin:14px 0;
+}
+.card.c-cyan{border-left:3px solid var(--cyan);}
+.card.c-bull{border-left:3px solid var(--bull);}
+.card.c-bear{border-left:3px solid var(--bear);}
+.card.c-gold{border-left:3px solid var(--gold);}
+.card.c-purple{border-left:3px solid var(--purple);}
+.card.c-orange{border-left:3px solid var(--orange);}
+.card-title{
+  font-family:'Syne',sans-serif;
+  font-size:15px;font-weight:600;
+  color:#fff;margin-bottom:8px;
+}
+.card-body{color:var(--muted);font-size:14px;}
+
+/* ─── GRID ─── */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:20px 0;}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:20px 0;}
+@media(max-width:680px){
+  .g2,.g3{grid-template-columns:1fr;}
+  section,.hero,.nav{padding-left:20px;padding-right:20px;}
+}
+
+/* ─── LIST ─── */
+.clist{list-style:none;margin:12px 0;}
+.clist li{
+  padding:9px 0 9px 26px;
+  position:relative;font-size:14px;
+  color:var(--muted);
+  border-bottom:1px solid rgba(255,255,255,.03);
+}
+.clist li::before{content:'›';position:absolute;left:4px;color:var(--cyan);font-size:14px;}
+.clist li strong{color:var(--text);}
+
+/* ─── STEPS ─── */
+.steps{list-style:none;counter-reset:s;margin:20px 0;}
+.steps li{
+  counter-increment:s;
+  position:relative;
+  padding:18px 18px 18px 56px;
+  background:var(--s1);
+  border:1px solid var(--border);
+  border-radius:10px;margin-bottom:10px;
+}
+.steps li::before{
+  content:counter(s);
+  position:absolute;left:16px;top:18px;
+  font-family:'DM Mono',monospace;
+  font-size:12px;font-weight:500;
+  color:var(--cyan);
+  width:26px;height:26px;
+  border:1px solid var(--cyan-dim);
+  border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+}
+.steps li .st{font-family:'Syne',sans-serif;font-weight:600;color:#fff;font-size:14px;margin-bottom:4px;}
+.steps li p{margin-bottom:0;font-size:13px;}
+
+/* ─── ALERT ─── */
+.alert{padding:16px 20px;border-radius:10px;margin:18px 0;font-size:13px;line-height:1.7;}
+.a-info{background:rgba(96,165,250,.07);border:1px solid rgba(96,165,250,.2);color:#93C5FD;}
+.a-warn{background:rgba(255,140,66,.07);border:1px solid rgba(255,140,66,.2);color:#FDBA74;}
+.a-success{background:rgba(0,214,143,.07);border:1px solid rgba(0,214,143,.2);color:#6EE7B7;}
+.a-danger{background:rgba(255,77,106,.07);border:1px solid rgba(255,77,106,.2);color:#FCA5A5;}
+.alert strong{color:inherit;font-weight:600;}
+
+/* ─── CODE ─── */
+.code{
+  font-family:'DM Mono',monospace;font-size:12px;
+  background:var(--s2);border:1px solid var(--border);
+  border-radius:10px;padding:18px 20px;margin:14px 0;
+  color:#A8B8CC;line-height:1.9;overflow-x:auto;
+}
+.code .cm{color:var(--dim);}
+.code .ky{color:var(--cyan);}
+.code .vl{color:var(--bull);}
+.code .st{color:var(--gold);}
+
+/* ─── TABLE ─── */
+.tw{overflow-x:auto;margin:20px 0;}
+table{width:100%;border-collapse:collapse;font-size:13px;}
+thead tr{background:var(--s2);}
+th{
+  font-family:'DM Mono',monospace;font-weight:500;
+  font-size:10px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--cyan);padding:13px 16px;text-align:left;
+  border-bottom:1px solid var(--b2);
+}
+td{padding:12px 16px;color:var(--muted);border-bottom:1px solid var(--border);vertical-align:top;}
+td strong{color:var(--text);}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:rgba(0,212,255,.02);}
+
+/* ─── HIGHLIGHT BOX ─── */
+.hbox{
+  background:linear-gradient(135deg,rgba(0,212,255,.07),rgba(0,212,255,.02));
+  border:1px solid var(--cyan-dim);
+  border-radius:14px;padding:24px 28px;margin:24px 0;
+}
+.hbox p{color:var(--text);margin-bottom:0;}
+.hbox strong{color:var(--cyan);}
+
+/* ─── BADGE ─── */
+.badge{
+  display:inline-block;
+  font-family:'DM Mono',monospace;font-size:10px;
+  padding:3px 9px;border-radius:4px;
+  letter-spacing:.06em;text-transform:uppercase;font-weight:500;
+}
+.b-bull{background:rgba(0,214,143,.12);color:var(--bull);border:1px solid rgba(0,214,143,.25);}
+.b-bear{background:rgba(255,77,106,.12);color:var(--bear);border:1px solid rgba(255,77,106,.25);}
+.b-gold{background:rgba(255,184,48,.12);color:var(--gold);border:1px solid rgba(255,184,48,.25);}
+.b-cyan{background:var(--cyan-glow);color:var(--cyan);border:1px solid var(--cyan-dim);}
+.b-purple{background:rgba(167,139,250,.1);color:var(--purple);border:1px solid rgba(167,139,250,.25);}
+
+/* ─── DIVIDER ─── */
+.div{display:flex;align-items:center;gap:14px;margin:36px 0 20px;}
+.div-line{flex:1;height:1px;background:var(--border);}
+.div-txt{font-family:'DM Mono',monospace;font-size:10px;color:var(--dim);letter-spacing:.14em;text-transform:uppercase;}
+
+/* ═══ CHART CANVAS SYSTEM ═══ */
+.chart-wrap{
+  background:var(--s2);
+  border:1px solid var(--border);
+  border-radius:14px;
+  overflow:hidden;
+  margin:24px 0;
+  position:relative;
+}
+.chart-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 18px;
+  background:var(--s3);
+  border-bottom:1px solid var(--border);
+}
+.chart-pair{
+  font-family:'DM Mono',monospace;
+  font-size:12px;color:var(--text);
+  display:flex;align-items:center;gap:10px;
+}
+.chart-tf{
+  font-family:'DM Mono',monospace;font-size:10px;
+  color:var(--cyan);background:var(--cyan-glow);
+  border:1px solid var(--cyan-dim);
+  padding:3px 8px;border-radius:4px;
+}
+.chart-legend{
+  display:flex;gap:14px;flex-wrap:wrap;
+  padding:10px 18px;
+  border-bottom:1px solid var(--border);
+  background:rgba(0,0,0,.2);
+}
+.leg-item{
+  display:flex;align-items:center;gap:6px;
+  font-size:11px;color:var(--muted);
+  font-family:'DM Mono',monospace;
+}
+.leg-swatch{width:12px;height:3px;border-radius:2px;}
+.leg-box{width:12px;height:10px;border-radius:2px;border:1px solid;}
+.chart-caption{
+  padding:10px 18px 14px;
+  font-size:12px;color:var(--muted);
+  font-style:italic;
+  border-top:1px solid var(--border);
+  background:rgba(0,0,0,.15);
+}
+
+/* ─── INTERACTIVE TABS ─── */
+.tab-bar{display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:24px;}
+.tab-btn{
+  font-family:'DM Mono',monospace;font-size:11px;letter-spacing:.06em;
+  text-transform:uppercase;padding:12px 20px;
+  background:transparent;border:none;
+  color:var(--muted);cursor:pointer;
+  border-bottom:2px solid transparent;
+  transition:.2s;
+}
+.tab-btn.active{color:var(--cyan);border-bottom-color:var(--cyan);}
+.tab-panel{display:none;}
+.tab-panel.active{display:block;}
+
+/* ─── CHECKLIST ─── */
+.icheck{background:var(--s1);border:1px solid var(--border);border-radius:14px;padding:24px 28px;margin:18px 0;}
+.ci{
+  display:flex;align-items:flex-start;gap:12px;
+  padding:10px 0;border-bottom:1px solid rgba(255,255,255,.04);cursor:pointer;
+}
+.ci:last-child{border-bottom:none;}
+.ci input[type=checkbox]{
+  appearance:none;width:18px;height:18px;min-width:18px;
+  border:1px solid var(--cyan-dim);border-radius:4px;
+  cursor:pointer;position:relative;background:transparent;
+  margin-top:2px;transition:.15s;
+}
+.ci input:checked{background:var(--cyan);border-color:var(--cyan);}
+.ci input:checked::after{
+  content:'✓';position:absolute;top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  color:var(--bg);font-size:11px;font-weight:700;
+}
+.ci label{font-size:13px;color:var(--muted);cursor:pointer;line-height:1.5;}
+.ci label strong{color:var(--text);}
+.ci.done label{text-decoration:line-through;opacity:.45;}
+.prog-wrap{margin-top:18px;}
+.prog-row{display:flex;justify-content:space-between;font-family:'DM Mono',monospace;font-size:10px;color:var(--dim);margin-bottom:6px;letter-spacing:.08em;}
+.prog-track{height:3px;background:var(--s3);border-radius:2px;}
+.prog-fill{height:100%;background:var(--cyan);border-radius:2px;width:0%;transition:.4s;}
+#verdict{margin-top:12px;font-size:13px;color:var(--dim);font-style:italic;}
+
+/* ─── SETUP CARD ─── */
+.setup{background:var(--s1);border:1px solid var(--border);border-radius:14px;overflow:hidden;margin:18px 0;}
+.setup-hd{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:16px 24px;background:var(--s2);border-bottom:1px solid var(--border);
+}
+.setup-title{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:#fff;}
+.setup-body{padding:0 24px;}
+.srow{display:flex;justify-content:space-between;align-items:flex-start;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.04);font-size:13px;gap:16px;}
+.srow:last-child{border-bottom:none;}
+.skey{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);white-space:nowrap;padding-top:2px;}
+.sval{color:var(--text);font-weight:400;text-align:right;}
+.sval.bull{color:var(--bull);}
+.sval.bear{color:var(--bear);}
+.sval.gold{color:var(--gold);}
+
+/* ─── FOOTER ─── */
+footer{
+  padding:48px;text-align:center;
+  border-top:1px solid var(--border);
+}
+footer p{font-size:12px;color:var(--dim);margin-bottom:4px;}
+
+/* ─── TOOLTIP ─── */
+[data-tip]{position:relative;cursor:help;border-bottom:1px dashed var(--cyan-dim);}
+[data-tip]:hover::after{
+  content:attr(data-tip);position:absolute;
+  bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);
+  background:var(--s3);border:1px solid var(--b2);
+  color:var(--text);font-size:11px;padding:8px 12px;
+  border-radius:8px;white-space:normal;
+  z-index:999;width:220px;text-align:center;
+  font-family:'DM Sans',sans-serif;font-style:normal;
+}
+
+/* SVG chart tweaks */
+svg text{font-family:'DM Mono',monospace;}
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-grid"></div>
+  <div class="hero-glow"></div>
+  <div class="hero-chip"><span class="live-dot"></span>TradingView · Gratis & Berbayar</div>
+  <h1>SMC / ICT +<br><em>Volume Profile</em><br>& Order Flow</h1>
+  <p class="hero-sub">Panduan lengkap kombinasi Smart Money Concepts, Inner Circle Trader, Volume Profile dan Order Flow — khusus implementasi di TradingView untuk Gold dan semua pair komoditas.</p>
+  <div class="hero-tags">
+    <span class="htag htag-cyan">Smart Money Concepts</span>
+    <span class="htag htag-cyan">ICT Concepts</span>
+    <span class="htag htag-bull">Volume Profile</span>
+    <span class="htag htag-gold">Order Flow</span>
+    <span class="htag htag-bear">XAUUSD Focus</span>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav class="nav" id="mainnav">
+  <a href="#smc">SMC Dasar</a>
+  <a href="#ict">ICT Konsep</a>
+  <a href="#charts">Chart Referensi</a>
+  <a href="#kombinasi">Kombinasi VP+OF</a>
+  <a href="#setup-tv">Setup TradingView</a>
+  <a href="#setup-trade">Setup Trading</a>
+  <a href="#checklist">Checklist</a>
+</nav>
+
+<!-- ═══════════════ SECTION 1 — SMC ═══════════════ -->
+<section id="smc">
+  <div class="eyebrow">Bagian 01</div>
+  <h2>Smart Money Concepts — Fondasi</h2>
+  <p class="lead">SMC adalah cara membaca jejak institusi (smart money) dalam chart. Asumsinya sederhana: institusi besar tidak bisa masuk dan keluar sekaligus — mereka meninggalkan jejak berupa struktur, likuiditas, dan imbalance.</p>
+
+  <div class="hbox">
+    <p><strong>Prinsip inti SMC:</strong> Retail trader adalah likuiditas bagi institusi. Stop loss di atas swing high dan di bawah swing low adalah target mereka sebelum harga bergerak ke arah sebenarnya.</p>
+  </div>
+
+  <h3>Struktur Pasar — Fondasi Segalanya</h3>
+  <div class="g3">
+    <div class="card c-bull">
+      <div class="card-title"><span data-tip="Higher High: Puncak baru lebih tinggi dari sebelumnya — konfirmasi uptrend">BOS — Break of Structure</span></div>
+      <div class="card-body">Harga menerobos swing high (bullish BOS) atau swing low (bearish BOS). Ini konfirmasi bahwa tren sedang berjalan. BOS = institusi sedang mendorong harga satu arah.</div>
+    </div>
+    <div class="card c-bear">
+      <div class="card-title"><span data-tip="Change of Character: Perubahan tren pertama kali — sinyal paling awal">ChoCH — Change of Character</span></div>
+      <div class="card-body">Pertama kali harga menerobos ke arah berlawanan setelah tren. ChoCH adalah sinyal paling awal bahwa tren mungkin berubah — bukan konfirmasi, tapi peringatan dini.</div>
+    </div>
+    <div class="card c-cyan">
+      <div class="card-title"><span data-tip="Swing High/Low yang belum disentuh kembali — menyimpan likuiditas">Swing High / Swing Low</span></div>
+      <div class="card-body">Level ekstrem sebelumnya. Di sini banyak stop loss retail terparkir. Institusi sering mendorong harga ke sini untuk mengambil likuiditas <em>sebelum</em> bergerak ke arah sebenarnya.</div>
+    </div>
+  </div>
+
+  <h3>Order Block (OB) — Zona Akumulasi Institusi</h3>
+  <p>Order Block adalah candle terakhir berlawanan arah sebelum pergerakan impulsif yang kuat. Di sinilah institusi menempatkan order besar mereka.</p>
+
+  <div class="g2">
+    <div class="card c-bull">
+      <div class="card-title">✅ Bullish Order Block</div>
+      <div class="card-body">
+        <ul class="clist">
+          <li>Candle bearish (merah) <strong>terakhir sebelum pergerakan naik impulsif</strong></li>
+          <li>Seluruh body candle = zona OB</li>
+          <li>Saat harga kembali → ini zona entry long potensial</li>
+          <li>Makin besar departure move → makin kuat OB-nya</li>
+          <li><strong>Valid</strong> selama belum di-retrace lebih dari 50%</li>
+        </ul>
+      </div>
+    </div>
+    <div class="card c-bear">
+      <div class="card-title">✅ Bearish Order Block</div>
+      <div class="card-body">
+        <ul class="clist">
+          <li>Candle bullish (hijau) <strong>terakhir sebelum penurunan impulsif</strong></li>
+          <li>Seluruh body candle = zona OB</li>
+          <li>Saat harga kembali → ini zona entry short potensial</li>
+          <li>Sering bertepatan dengan Supply zone S&D</li>
+          <li><strong>Invalid</strong> jika harga sudah menembus 100% body</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <h3>FVG — Fair Value Gap (Imbalance)</h3>
+  <p>FVG terjadi ketika ada 3 candle berurutan dengan <strong>gap antara candle 1 dan candle 3</strong> — artinya harga bergerak terlalu cepat dan ada area yang belum "diisi". Harga hampir selalu kembali ke FVG sebelum melanjutkan tren.</p>
+
+  <div class="g2">
+    <div class="card c-bull">
+      <div class="card-title">Bullish FVG</div>
+      <div class="card-body">Gap antara High candle 1 dan Low candle 3 pada pergerakan naik. Area ini = demand bagi smart money. Harga sering retrace ke sini sebelum naik lagi. <strong>Entry ideal: limit order di tepi bawah FVG.</strong></div>
+    </div>
+    <div class="card c-bear">
+      <div class="card-title">Bearish FVG</div>
+      <div class="card-body">Gap antara Low candle 1 dan High candle 3 pada pergerakan turun. Area supply yang belum terisi. <strong>Entry ideal: limit order di tepi atas FVG</strong> saat harga retrace ke sana.</div>
+    </div>
+  </div>
+
+  <h3>Liquidity — Mengapa Harga "Hunting" Stop Loss</h3>
+  <div class="card c-gold">
+    <div class="card-title">Konsep Liquidity Grab / Stop Hunt</div>
+    <div class="card-body">
+      <ul class="clist">
+        <li><strong>Equal Highs/Lows</strong> — dua atau lebih level yang hampir sama = banyak stop loss di sana = target likuiditas institusi</li>
+        <li><strong>BSL (Buy Side Liquidity)</strong> — kumpulan stop loss di atas swing high. Institusi push harga ke sana → ambil likuiditas → balik turun</li>
+        <li><strong>SSL (Sell Side Liquidity)</strong> — kumpulan stop loss di bawah swing low. Institusi push harga ke sana → ambil likuiditas → balik naik</li>
+        <li><strong>Pola umum</strong>: Grab liquidity → ChoCH → entry zona OB/FVG → move ke tujuan</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ SECTION 2 — ICT ═══════════════ -->
+<section id="ict">
+  <div class="eyebrow">Bagian 02</div>
+  <h2>ICT Concepts — Waktu & Presisi</h2>
+  <p class="lead">ICT (Inner Circle Trader) menambahkan dimensi <em>waktu</em> ke dalam analisis SMC. Bukan hanya <em>di mana</em> harga akan bergerak, tapi <em>kapan tepatnya</em>.</p>
+
+  <h3>Kill Zones — Waktu Trading Terbaik</h3>
+  <div class="tw">
+    <table>
+      <thead><tr><th>Kill Zone</th><th>Waktu (WIB)</th><th>Karakter</th><th>Cocok untuk</th></tr></thead>
+      <tbody>
+        <tr><td><strong>London Open KZ</strong></td><td>08:00 – 11:00</td><td>Sering terjadi manipulation/fake move pertama, diikuti reversal kuat</td><td>Fade liquidity grab, entry reversal</td></tr>
+        <tr><td><strong>London KZ</strong></td><td>13:00 – 16:00</td><td>Tren besar sering terbentuk di sini, volume tinggi</td><td>Trend continuation, breakout valid</td></tr>
+        <tr><td><strong>New York AM KZ</strong></td><td>19:30 – 22:00</td><td>Volatilitas tertinggi, institusi AS masuk. Sering continuation dari London atau reversal besar</td><td>Momentum trading, high R:R</td></tr>
+        <tr><td><strong>London Close</strong></td><td>00:00 – 01:00</td><td>Sering terjadi reversal minor, profit taking institusi London</td><td>Scalp, hindari hold posisi besar</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Optimal Trade Entry (OTE) — Fibonacci ICT</h3>
+  <p>ICT menggunakan Fibonacci khusus untuk menemukan zona entry terbaik. Bukan semua Fibonacci level — hanya tiga yang penting:</p>
+  <div class="g3">
+    <div class="card c-cyan">
+      <div class="card-title">0.62 — OTE Zone</div>
+      <div class="card-body">Zona entry utama ICT. Saat harga retrace ke 62% dari swing, ini area ideal untuk masuk mengikuti tren. Dikombinasikan dengan OB atau FVG = konfluensi sangat kuat.</div>
+    </div>
+    <div class="card c-bull">
+      <div class="card-title">0.705 — Premium OTE</div>
+      <div class="card-body">Deep retrace yang masih dalam zona "aman". Risiko stop lebih kecil karena stop di bawah swing low. Imbal hasil lebih besar karena entry lebih dalam.</div>
+    </div>
+    <div class="card c-gold">
+      <div class="card-title">0.79 — Maximum OTE</div>
+      <div class="card-body">Entry paling dalam — risiko terkecil, potensi terbesar. Tapi butuh keyakinan kuat bahwa ini bukan reversal. Harus ada konfirmasi order flow.</div>
+    </div>
+  </div>
+
+  <h3>PD Array — Hierarki Zona ICT</h3>
+  <p>ICT meranking zona berdasarkan kekuatan. Makin tinggi dalam list, makin kuat sebagai support/resistance:</p>
+  <div class="card c-cyan">
+    <div class="card-body">
+      <div style="font-family:'DM Mono',monospace;font-size:12px;line-height:2.2;color:var(--muted);">
+        <span style="color:var(--cyan)">1.</span> Old Highs/Lows &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <span class="badge b-bear">Paling Kuat</span><br>
+        <span style="color:var(--cyan)">2.</span> Breaker Block &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <span class="badge b-bear">Sangat Kuat</span><br>
+        <span style="color:var(--cyan)">3.</span> FVG / Imbalance &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <span class="badge b-gold">Kuat</span><br>
+        <span style="color:var(--cyan)">4.</span> Order Block &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&align;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <span class="badge b-gold">Kuat</span><br>
+        <span style="color:var(--cyan)">5.</span> Mitigation Block &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <span class="badge b-bull">Sedang</span><br>
+        <span style="color:var(--cyan)">6.</span> Rejection Block &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <span class="badge b-bull">Sedang</span><br>
+        <span style="color:var(--cyan)">7.</span> Vol. Imbalance &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <span class="badge b-cyan">Pendukung</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="alert a-info">
+    <strong>Tips ICT:</strong> Cari setidaknya 2–3 PD Array yang bertumpuk di level yang sama. Misalnya: FVG + Order Block + 0.62 Fib di level yang sama = konfluensi sangat kuat, probabilitas tinggi.
+  </div>
+</section>
+
+<!-- ═══════════════ SECTION 3 — CHART REFERENSI ═══════════════ -->
+<section id="charts">
+  <div class="eyebrow">Bagian 03</div>
+  <h2>Chart Referensi Visual</h2>
+  <p class="lead">Contoh visual interaktif konsep-konsep SMC/ICT. Pilih konsep untuk melihat ilustrasi cara membacanya di chart.</p>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab('bos')">BOS & ChoCH</button>
+    <button class="tab-btn" onclick="switchTab('ob')">Order Block</button>
+    <button class="tab-btn" onclick="switchTab('fvg')">FVG</button>
+    <button class="tab-btn" onclick="switchTab('liquidity')">Liquidity</button>
+    <button class="tab-btn" onclick="switchTab('combo')">Full Kombinasi</button>
+  </div>
+
+  <!-- TAB: BOS & ChoCH -->
+  <div id="tab-bos" class="tab-panel active">
+    <div class="chart-wrap">
+      <div class="chart-header">
+        <div class="chart-pair">XAUUSD <span class="chart-tf">H1</span></div>
+        <div style="font-family:'DM Mono',monospace;font-size:10px;color:var(--muted)">BOS & ChoCH Structure</div>
+      </div>
+      <div class="chart-legend">
+        <div class="leg-item"><div class="leg-swatch" style="background:#00D68F"></div>BOS Bullish</div>
+        <div class="leg-item"><div class="leg-swatch" style="background:#FF4D6A"></div>BOS Bearish</div>
+        <div class="leg-item"><div class="leg-swatch" style="background:#FFB830;height:2px;border-top:2px dashed #FFB830;background:none"></div>ChoCH</div>
+        <div class="leg-item"><div class="leg-swatch" style="background:rgba(0,212,255,.4)"></div>Higher High</div>
+        <div class="leg-item"><div class="leg-swatch" style="background:rgba(167,139,250,.4)"></div>Higher Low</div>
+      </div>
+      <svg viewBox="0 0 820 340" xmlns="http://www.w3.org/2000/svg" style="width:100%;display:block;background:#0D1117">
+        <!-- grid -->
+        <defs>
+          <pattern id="g1" width="40" height="40" patternUnits="userSpaceOnUse">
+            <path d="M40 0H0V40" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="0.5"/>
+          </pattern>
+        </defs>
+        <rect width="820" height="340" fill="url(#g1)"/>
+
+        <!-- DOWNTREND section (left) -->
+        <!-- candles downtrend -->
+        <rect x="40" y="60" width="8" height="40" rx="1" fill="#FF4D6A"/>
+        <line x1="44" y1="55" x2="44" y2="110" stroke="#FF4D6A" stroke-width="1.5"/>
+        <rect x="60" y="55" width="8" height="50" rx="1" fill="#FF4D6A"/>
+        <line x1="64" y1="48" x2="64" y2="115" stroke="#FF4D6A" stroke-width="1.5"/>
+        <rect x="80" y="50" width="8" height="55" rx="1" fill="#00D68F"/>
+        <line x1="84" y1="44" x2="84" y2="118" stroke="#00D68F" stroke-width="1.5"/>
+        <rect x="100" y="45" width="8" height="60" rx="1" fill="#FF4D6A"/>
+        <line x1="104" y1="38" x2="104" y2="116" stroke="#FF4D6A" stroke-width="1.5"/>
+        <rect x="120" y="40" width="8" height="65" rx="1" fill="#00D68F"/>
+        <line x1="124" y1="35" x2="124" y2="118" stroke="#00D68F" stroke-width="1.5"/>
+        <!-- LL label -->
+        <text x="44" y="128" text-anchor="middle" font-size="8" fill="#FF4D6A">LL</text>
+        <text x="64" y="133" text-anchor="middle" font-size="8" fill="#FF4D6A">LL</text>
+        <text x="104" y="126" text-anchor="middle" font-size="8" fill="#FF4D6A">LL</text>
+        <!-- LH label -->
+        <text x="84" y="43" text-anchor="middle" font-size="8" fill="#A78BFA">LH</text>
+        <text x="124" y="34" text-anchor="middle" font-size="8" fill="#A78BFA">LH</text>
+
+        <!-- BOS bearish line -->
+        <line x1="40" y1="100" x2="110" y2="100" stroke="#FF4D6A" stroke-width="1" stroke-dasharray="4 3"/>
+        <text x="75" y="97" text-anchor="middle" font-size="9" fill="#FF4D6A" font-weight="bold">BOS ↓</text>
+
+        <!-- CHOCH zone -->
+        <rect x="120" y="40" width="8" height="65" rx="1" fill="#00D68F"/>
+        <line x1="124" y1="35" x2="124" y2="118" stroke="#00D68F" stroke-width="1.5"/>
+        <rect x="140" y="55" width="8" height="50" rx="1" fill="#00D68F"/>
+        <line x1="144" y1="48" x2="144" y2="120" stroke="#00D68F" stroke-width="1.5"/>
+        <rect x="160" y="48" width="8" height="58" rx="1" fill="#FF4D6A"/>
+        <line x1="164" y1="40" x2="164" y2="120" stroke="#FF4D6A" stroke-width="1.5"/>
+        <rect x="180" y="42" width="8" height="62" rx="1" fill="#00D68F"/>
+        <line x1="184" y1="34" x2="184" y2="118" stroke="#00D68F" stroke-width="1.5"/>
+
+        <!-- ChoCH dashed (breaking previous LH) -->
+        <line x1="124" y1="35" x2="200" y2="35" stroke="#FFB830" stroke-width="1.5" stroke-dasharray="5 3"/>
+        <text x="180" y="30" text-anchor="middle" font-size="9" fill="#FFB830" font-weight="bold">ChoCH ↑</text>
+        <!-- arrow indicating ChoCH -->
+        <polygon points="195,35 188,31 188,39" fill="#FFB830"/>
+
+        <!-- UPTREND section -->
+        <rect x="205" y="100" width="9" height="90" rx="1" fill="#00D68F"/>
+        <line x1="209" y1="92" x2="209" y2="200" stroke="#00D68F" stroke-width="1.5"/>
+        <rect x="225" y="90" width="9" height="80" rx="1" fill="#00D68F"/>
+        <line x1="229" y1="80" x2="229" y2="182" stroke="#00D68F" stroke-width="1.5"/>
+        <rect x="245" y="130" width="9" height="55" rx="1" fill="#FF4D6A"/>
+        <line x1="249" y1="122" x2="249" y2="198" stroke="#FF4D6A" stroke-width="1.5"/>
+        <rect x="265" y="118" width="9" height="70" rx="1" fill="#00D68F"/>
+        <line x1="269" y1="108" x2="269" y2="200" stroke="#00D68F" stroke-width="1.5"/>
+        <rect x="285" y="106" width="9" height="80" rx="1" fill="#00D68F"/>
+        <line x1="289" y1="96" x2="289" y2="200" stroke="#00D68F" stroke-width="1.5"/>
+        <rect x="305" y="135" width="9" height="60" rx="1" fill="#FF4D6A"/>
+        <line x1="309" y1="128" x2="309" y2="206" stroke="#FF4D6A" stroke-width="1.5"/>
+        <rect x="325" y="110" width="9" height="85" rx="1" fill="#00D68F"/>
+        <line x1="329" y1="98" x2="329" y2="208" stroke="#00D68F" stroke-width="1.5"/>
+        <rect x="345" y="88" width="9" height="95" rx="1" fill="#00D68F"/>
+        <line x1="349" y1="76" x2="349" y2="200" stroke="#00D68F" stroke-width="1.5"/>
+
+        <!-- HH / HL labels -->
+        <text x="209" y="78" text-anchor="middle" font-size="8" fill="#00D4FF">HH</text>
+        <text x="229" y="68" text-anchor="middle" font-size="8" fill="#00D4FF">HH</text>
+        <text x="269" y="96" text-anchor="middle" font-size="8" fill="#00D4FF">HH</text>
+        <text x="329" y="86" text-anchor="middle" font-size="8" fill="#00D4FF">HH</text>
+        <text x="349" y="64" text-anchor="middle" font-size="8" fill="#00D4FF">HH</text>
+        <text x="249" y="215" text-anchor="middle" font-size="8" fill="#A78BFA">HL</text>
+        <text x="309" y="222" text-anchor="middle" font-size="8" fill="#A78BFA">HL</text>
+
+        <!-- BOS bullish lines -->
+        <line x1="209" y1="92" x2="260" y2="92" stroke="#00D68F" stroke-width="1" stroke-dasharray="4 3"/>
+        <text x="235" y="88" text-anchor="middle" font-size="9" fill="#00D68F" font-weight="bold">BOS ↑</text>
+        <line x1="269" y1="108" x2="360" y2="108" stroke="#00D68F" stroke-width="1" stroke-dasharray="4 3"/>
+        <text x="315" y="104" text-anchor="middle" font-size="9" fill="#00D68F" font-weight="bold">BOS ↑</text>
+
+        <!-- Continue with more candles -->
+        <rect x="370" y="95" width="9" height="90" rx="1" fill="#FF4D6A"/>
+        <line x1="374" y1="86" x2="374" y2="200" stroke="#FF4D6A" stroke-width="1.5"/>
+        <rect x="390" y="106" width="9" height="78" rx="1" fill="#FF4D6A"/>
+        <line x1="394" y1="98" x2="394" y2="200" stroke="#FF4D6A" stroke-width="1.5"/>
+        <rect x="410" y="120" width="9" height="64" rx="1" fill="#FF4D6A"/>
+        <line x1="414" y1="112" x2="414" y2="200" stroke="#FF4D6A" stroke-width="1.5"/>
+
+        <!-- LL after uptrend = potential reversal -->
+        <text x="374" y="210" text-anchor="middle" font-size="8" fill="#FF4D6A">LH</text>
+        <text x="394" y="210" text-anchor="middle" font-size="8" fill="#FF4D6A">LH</text>
+
+        <!-- Potential ChoCH down -->
+        <line x1="349" y1="76" x2="430" y2="76" stroke="#FFB830" stroke-width="1.5" stroke-dasharray="5 3"/>
+        <text x="440" y="79" font-size="9" fill="#FFB830" font-weight="bold">Watch ChoCH?</text>
+
+        <!-- Price scale -->
+        <line x1="780" y1="40" x2="780" y2="310" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
+        <text x="790" y="75" font-size="9" fill="var(--muted)">2420</text>
+        <text x="790" y="120" font-size="9" fill="var(--muted)">2405</text>
+        <text x="790" y="170" font-size="9" fill="var(--muted)">2390</text>
+        <text x="790" y="210" font-size="9" fill="var(--muted)">2378</text>
+        <text x="790" y="260" font-size="9" fill="var(--muted)">2362</text>
+
+        <!-- Time axis -->
+        <line x1="30" y1="310" x2="780" y2="310" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+        <text x="60" y="325" font-size="8" fill="var(--dim)">08:00</text>
+        <text x="200" y="325" font-size="8" fill="var(--dim)">10:00</text>
+        <text x="330" y="325" font-size="8" fill="var(--dim)">12:00</text>
+        <text x="460" y="325" font-size="8" fill="var(--dim)">14:00</text>
+
+        <!-- Labels -->
+        <rect x="30" y="270" width="80" height="16" rx="3" fill="rgba(255,77,106,.15)" stroke="rgba(255,77,106,.3)" stroke-width="0.5"/>
+        <text x="70" y="281" text-anchor="middle" font-size="8" fill="#FF4D6A">DOWNTREND</text>
+        <rect x="190" y="270" width="80" height="16" rx="3" fill="rgba(0,214,143,.1)" stroke="rgba(0,214,143,.3)" stroke-width="0.5"/>
+        <text x="230" y="281" text-anchor="middle" font-size="8" fill="#00D68F">UPTREND</text>
+      </svg>
+      <div class="chart-caption">Ilustrasi struktur pasar: downtrend (LL/LH) → ChoCH → uptrend (HH/HL) → potensi reversal. Bukan data live.</div>
+    </div>
+  </div>
+
+  <!-- TAB: ORDER BLOCK -->
+  <div id="tab-ob" class="tab-panel">
+    <div class="chart-wrap">
+      <div class="chart-header">
+        <div class="chart-pair">XAUUSD <span class="chart-tf">M15</span></div>
+        <div style="font-family:'DM Mono',monospace;font-size:10px;color:var(--muted)">Order Block Identification</div>
+      </div>
+      <div class="chart-legend">
+        <div class="leg-item"><div class="leg-box" style="background:rgba(0,214,143,.2);border-color:#00D68F"></div>Bullish OB</div>
+        <div class="leg-item"><div class="leg-box" style="background:rgba(255,77,106,.2);border-color:#FF4D6A"></div>Bearish OB</div>
+        <div class="leg-item"><div class="leg-swatch" style="background:#FFB830"></div>Departure Move</div>
+      </div>
+      <svg viewBox="0 0 820 340" xmlns="http://www.w3.org/2000/svg" style="width:100%;display:block;background:#0D1117">
+        <rect width="820" height="340" fill="url(#g1)"/>
+
+        <!-- Bullish OB scenario -->
+        <!-- Context: downtrend then OB forms -->
+        <rect x="40" y="80" width="8" height="70" rx="1" fill="#FF4D6A"/>
+        <line x1="44" y1="72" x2="44" y2="162" stroke="#FF4D6A" stroke-width="1.5"/>
+        <rect x="60" y="90" width="8" height="75" rx="1" fill="#FF4D6A"/>
+        <line x1="64" y1="82" x2="64" y2="180" stroke="#FF4D6A" stroke-width="1.5"/>
+        <rect x="80" y="105" width="8" height="80" rx="1" fill="#FF4D6A"/>
+        <line x1="84" y1="96" x2="84" y2="198" stroke="#FF4D6A" stroke-width="1.5"/>
+
+        <!-- THE OB candle (bearish, last one before bull move) -->
+        <rect x="100" y="120" width="8" height="88" rx="1" fill="#FF4D6A" opacity="0.9"/>
+        <line x1="104" y1="112" x2="104" y2="220" stroke="#FF4D6A" stroke-width="1.5"/>
+        <!-- OB highlight box -->
+        <rect x="97" y="112" width="14" height="108" rx="2" fill="rgba(0,214,143,0.15)" stroke="#00D68F" stroke-width="1.5" stroke-dasharray="3 2"/>
+        <text x="104" y="235" text-anchor="middle" font-size="9" fill="#00D68F" font-weight="bold">Bullish OB</text>
+        <!-- OB range lines -->
+        <line x1="97" y1="112" x2="350" y2="112" stroke="#00D68F" stroke-width="0.8" stroke-dasharray="4 4" opacity="0.6"/>
+        <line x1="97" y1="220" x2="350" y2="220" stroke="#00D68F" stroke-width="0.8" stroke-dasharray="4 4" opacity="0.6"/>
+
+        <!-- Departure move (impulsive bull) -->
+        <rect x="120" y="80" width="8" height="140" rx="1" fill="#00D68F"/>
+        <line x1="124" y1="68" x2="124" y2="230" stroke="#00D68F" stroke-width="1.5"/>
+        <rect x="140" y="55" width="8" height="155" rx="1" fill="#00D68F"/>
+        <line x1="144" y1="42" x2="144" y2="222" stroke="#00D68F" stroke-width="1.5"/>
+        <rect x="160" y="38" width="8" height="162" rx="1" fill="#00D68F"/>
+        <line x1="164" y1="24" x2="164" y2="212" stroke="#00D68F" stroke-width="1.5"/>
+
+        <!-- Arrow showing departure -->
+        <text x="144" y="18" text-anchor="middle" font-size="9" fill="#FFB830">Departure ↑ Impulsif</text>
+        <line x1="130" y1="60" x2="155" y2="25" stroke="#FFB830" stroke-width="1" marker-end="none" opacity="0.7"/>
+
+        <!-- Continuation candles -->
+        <rect x="180" y="42" width="8" height="60" rx="1" fill="#FF4D6A"/>
+        <line x1="184" y1="34" x2="184" y2="115" stroke="#FF4D6A" stroke-width="1.5"/>
+        <rect x="200" y="48" width="8" height="58" rx="1" fill="#FF4D6A"/>
+        <line x1="204" y1="40" x2="204" y2="120" stroke="#FF4D6A" stroke-width="1.5"/>
+        <rect x="220" y="55" width="8" height="64" rx="1" fill="#FF4D6A"/>
+        <line x1="224" y1="48" x2="224" y2="132" stroke="#FF4D6A" stroke-width="1.5"/>
+
+        <!-- Pullback to OB -->
+        <text x="204" y="140" text-anchor="middle" font-size="9" fill="#A78BFA">← Pullback</text>
+        <rect x="240" y="118" width="8" height="100" rx="1" fill="#FF4D6A" opacity="0.8"/>
+        <line x1="244" y1="108" x2="244" y2="230" stroke="#FF4D6A" stroke-width="1.5"/>
+        <!-- Entry arrow at OB -->
+        <text x="244" y="240" text-anchor="middle" font-size="9" fill="#00D68F">↑ ENTRY</text>
+        <polygon points="244,225 240,238 248,238" fill="#00D68F"/>
+        <!-- Touch OB -->
+        <rect x="258" y="108" width="8" height="55" rx="1" fill="#00D68F"/>
+        <line x1="262" y1="100" x2="262" y2="175" stroke="#00D68F" stroke-width="1.5"/>
+        <rect x="278" y="90" width="8" height="70" rx="1" fill="#00D68F"/>
+        <line x1="282" y1="78" x2="282" y2="172" stroke="#00D68F" stroke-width="1.5"/>
+        <rect x="298" y="65" width="8" height="95" rx="1" fill="#00D68F"/>
+        <line x1="302" y1="55" x2="302" y2="172" stroke="#00D68F" stroke-width="1.5"/>
+        <text x="290" y="50" text-anchor="middle" font-size="9" fill="#00D68F">Lanjut Naik ↑</text>
+
+        <!-- BEARISH OB scenario (right side) -->
+        <!-- Context: uptrend then bearish OB -->
+        <rect x="430" y="240" width="8" height="70" rx="1" fill="#00D68F"/>
+        <line x1="434" y1="230" x2="434" y2="320" stroke="#00D68F" stroke-width="1.5"/>
+        <rect x="450" y="218" width="8" height="80" rx="1" fill="#00D68F"/>
+        <line x1="454" y1="208" x2="454" y2="308" stroke="#00D68F" stroke-width="1.5"/>
+        <rect x="470" y="200" width="8" height="85" rx="1" fill="#00D68F"/>
+        <line x1="474" y1="190" x2="474" y2="298" stroke="#00D68F" stroke-width="1.5"/>
+
+        <!-- THE BEARISH OB candle (bullish, last before bear move) -->
+        <rect x="490" y="182" width="8" height="88" rx="1" fill="#00D68F" opacity="0.9"/>
+        <line x1="494" y1="172" x2="494" y2="282" stroke="#00D68F" stroke-width="1.5"/>
+        <!-- OB highlight box -->
+        <rect x="487" y="172" width="14" height="110" rx="2" fill="rgba(255,77,106,0.15)" stroke="#FF4D6A" stroke-width="1.5" stroke-dasharray="3 2"/>
+        <text x="494" y="162" text-anchor="middle" font-size="9" fill="#FF4D6A" font-weight="bold">Bearish OB</text>
+        <!-- OB range lines -->
+        <line x1="487" y1="172" x2="760" y2="172" stroke="#FF4D6A" stroke-width="0.8" stroke-dasharray="4 4" opacity="0.6"/>
+        <line x1="487" y1="282" x2="760" y2="282" stroke="#FF4D6A" stroke-width="0.8" stroke-dasharray="4 4" opacity="0.6"/>
+
+        <!-- Departure move (impulsive bear) -->
+        <rect x="510" y="182" width="8" height="118" rx="1" fill="#FF4D6A"/>
+        <line x1="514" y1="172" x2="514" y2="312" stroke="#FF4D6A" stroke-width="1.5"/>
+        <rect x="530" y="200" width="8" height="130" rx="1" fill="#FF4D6A"/>
+        <line x1="534" y1="190" x2="534" y2="340" stroke="#FF4D6A" stroke-width="1.5"/>
+        <rect x="550" y="220" width="8" height="108" rx="1" fill="#FF4D6A"/>
+        <line x1="554" y1="210" x2="554" y2="340" stroke="#FF4D6A" stroke-width="1.5"/>
+        <text x="534" y="350" text-anchor="middle" font-size="9" fill="#FFB830">Departure ↓ Impulsif</text>
+
+        <!-- Pullback to bearish OB -->
+        <rect x="570" y="248" width="8" height="72" rx="1" fill="#00D68F"/>
+        <line x1="574" y1="240" x2="574" y2="332" stroke="#00D68F" stroke-width="1.5"/>
+        <rect x="590" y="238" width="8" height="50" rx="1" fill="#00D68F"/>
+        <line x1="594" y1="228" x2="594" y2="300" stroke="#00D68F" stroke-width="1.5"/>
+        <!-- Entry SHORT at Bearish OB -->
+        <rect x="610" y="195" width="8" height="75" rx="1" fill="#FF4D6A"/>
+        <line x1="614" y1="185" x2="614" y2="282" stroke="#FF4D6A" stroke-width="1.5"/>
+        <text x="614" y="175" text-anchor="middle" font-size="9" fill="#FF4D6A">↓ SHORT</text>
+        <polygon points="614,285 610,272 618,272" fill="#FF4D6A"/>
+        <rect x="630" y="218" width="8" height="98" rx="1" fill="#FF4D6A"/>
+        <line x1="634" y1="208" x2="634" y2="328" stroke="#FF4D6A" stroke-width="1.5"/>
+        <rect x="650" y="232" width="8" height="110" rx="1" fill="#FF4D6A"/>
+        <line x1="654" y1="220" x2="654" y2="355" stroke="#FF4D6A" stroke-width="1.5"/>
+        <text x="648" y="380" text-anchor="middle" font-size="9" fill="#FF4D6A">Lanjut Turun ↓</text>
+
+        <!-- Section labels -->
+        <rect x="425" y="330" width="110" height="16" rx="3" fill="rgba(255,77,106,.1)" stroke="rgba(255,77,106,.3)" stroke-width="0.5"/>
+        <text x="480" y="341" text-anchor="middle" font-size="8" fill="#FF4D6A">BEARISH OB SCENARIO</text>
+        <rect x="35" y="250" width="100" height="16" rx="3" fill="rgba(0,214,143,.1)" stroke="rgba(0,214,143,.3)" stroke-width="0.5"/>
+        <text x="85" y="261" text-anchor="middle" font-size="8" fill="#00D68F">BULLISH OB SCENARIO</text>
+
+        <!-- Divider -->
+        <line x1="410" y1="20" x2="410" y2="390" stroke="rgba(255,255,255,0.06)" stroke-width="1" stroke-dasharray="6 4"/>
+      </svg>
+      <div class="chart-caption">Kiri: Bullish OB — candle bearish terakhir sebelum departure naik, digunakan sebagai zona re-entry long. Kanan: Bearish OB — candle bullish terakhir sebelum departure turun, zona re-entry short.</div>
+    </div>
+  </div>
+
+  <!-- TAB: FVG -->
+  <div id="tab-fvg" class="tab-panel">
+    <div class="chart-wrap">
+      <div class="chart-header">
+        <div class="chart-pair">XAUUSD <span class="chart-tf">M5</span></div>
+        <div style="font-family:'DM Mono',monospace;font-size:10px;color:var(--muted)">Fair Value Gap (Imbalance)</div>
+      </div>
+      <div class="chart-legend">
+        <div class="leg-item"><div class="leg-box" style="background:rgba(0,214,143,.25);border-color:#00D68F"></div>Bullish FVG</div>
+        <div class="leg-item"><div class="leg-box" style="background:rgba(255,77,106,.25);border-color:#FF4D6A"></div>Bearish FVG</div>
+        <div class="leg-item"><div class="leg-swatch" style="background:#A78BFA"></div>Retrace to FVG</div>
+      </div>
+      <svg viewBox="0 0 820 380" xmlns="http://www.w3.org/2000/svg" style="width:100%;display:block;background:#0D1117">
+        <rect width="820" height="380" fill="url(#g1)"/>
+
+        <!-- BULLISH FVG scenario -->
+        <!-- 3 candles creating FVG -->
+        <text x="180" y="20" text-anchor="middle" font-size="10" fill="var(--muted)">— BULLISH FVG —</text>
+
+        <!-- Candle 1 (bear) -->
+        <rect x="80" y="180" width="12" height="80" rx="1" fill="#FF4D6A"/>
+        <line x1="86" y1="168" x2="86" y2="272" stroke="#FF4D6A" stroke-width="1.5"/>
+        <text x="86" y="162" text-anchor="middle" font-size="8" fill="var(--muted)">C1</text>
+
+        <!-- FVG gap visualization -->
+        <!-- High of C1 = 180 -->
+        <line x1="92" y1="180" x2="152" y2="180" stroke="#00D68F" stroke-width="0.8" stroke-dasharray="3 2" opacity="0.8"/>
+        <!-- Low of C3 = 120 -->
+        <line x1="152" y1="120" x2="220" y2="120" stroke="#00D68F" stroke-width="0.8" stroke-dasharray="3 2" opacity="0.8"/>
+
+        <!-- FVG zone fill -->
+        <rect x="148" y="120" width="74" height="60" fill="rgba(0,214,143,0.18)" stroke="#00D68F" stroke-width="1" stroke-dasharray="3 2"/>
+        <text x="185" y="152" text-anchor="middle" font-size="9" fill="#00D68F" font-weight="bold">FVG</text>
+        <text x="185" y="163" text-anchor="middle" font-size="8" fill="#00D68F">BULLISH</text>
+
+        <!-- Candle 2 (big bull — the impulse) -->
+        <rect x="108" y="100" width="12" height="172" rx="1" fill="#00D68F"/>
+        <line x1="114" y1="85" x2="114" y2="285" stroke="#00D68F" stroke-width="1.5"/>
+        <text x="114" y="79" text-anchor="middle" font-size="8" fill="var(--muted)">C2 ↑ Impuls</text>
+
+        <!-- Candle 3 (bull) -->
+        <rect x="138" y="88" width="12" height="70" rx="1" fill="#00D68F"/>
+        <line x1="144" y1="76" x2="144" y2="170" stroke="#00D68F" stroke-width="1.5"/>
+        <text x="144" y="70" text-anchor="middle" font-size="8" fill="var(--muted)">C3</text>
+
+        <!-- Continuation candles -->
+        <rect x="168" y="80" width="12" height="60" rx="1" fill="#00D68F"/>
+        <line x1="174" y1="70" x2="174" y2="152" stroke="#00D68F" stroke-width="1.5"/>
+        <rect x="188" y="95" width="12" height="55" rx="1" fill="#FF4D6A"/>
+        <line x1="194" y1="86" x2="194" y2="162" stroke="#FF4D6A" stroke-width="1.5"/>
+        <rect x="208" y="110" width="12" height="48" rx="1" fill="#FF4D6A"/>
+        <line x1="214" y1="100" x2="214" y2="168" stroke="#FF4D6A" stroke-width="1.5"/>
+
+        <!-- Retrace candles reaching FVG -->
+        <rect x="228" y="125" width="12" height="55" rx="1" fill="#FF4D6A"/>
+        <line x1="234" y1="118" x2="234" y2="192" stroke="#FF4D6A" stroke-width="1.5"/>
+
+        <!-- Entry at FVG -->
+        <text x="248" y="110" text-anchor="middle" font-size="9" fill="#A78BFA">Retrace ke FVG</text>
+        <rect x="244" y="118" width="12" height="62" rx="1" fill="#00D68F"/>
+        <line x1="250" y1="108" x2="250" y2="188" stroke="#00D68F" stroke-width="1.5"/>
+        <polygon points="250,198 246,185 254,185" fill="#00D68F"/>
+        <text x="250" y="210" text-anchor="middle" font-size="9" fill="#00D68F">↑ ENTRY</text>
+
+        <!-- Continuation after FVG -->
+        <rect x="264" y="85" width="12" height="90" rx="1" fill="#00D68F"/>
+        <line x1="270" y1="70" x2="270" y2="188" stroke="#00D68F" stroke-width="1.5"/>
+        <rect x="284" y="62" width="12" height="100" rx="1" fill="#00D68F"/>
+        <line x1="290" y1="48" x2="290" y2="175" stroke="#00D68F" stroke-width="1.5"/>
+        <text x="290" y="42" text-anchor="middle" font-size="9" fill="#00D68F">Lanjut ↑</text>
+
+        <!-- Vertical divider -->
+        <line x1="420" y1="10" x2="420" y2="370" stroke="rgba(255,255,255,0.06)" stroke-width="1" stroke-dasharray="5 4"/>
+
+        <!-- BEARISH FVG scenario -->
+        <text x="620" y="20" text-anchor="middle" font-size="10" fill="var(--muted)">— BEARISH FVG —</text>
+
+        <rect x="480" y="80" width="12" height="80" rx="1" fill="#00D68F"/>
+        <line x1="486" y1="70" x2="486" y2="172" stroke="#00D68F" stroke-width="1.5"/>
+        <text x="486" y="64" text-anchor="middle" font-size="8" fill="var(--muted)">C1</text>
+
+        <!-- FVG bearish zone -->
+        <line x1="492" y1="160" x2="552" y2="160" stroke="#FF4D6A" stroke-width="0.8" stroke-dasharray="3 2" opacity="0.8"/>
+        <line x1="552" y1="230" x2="620" y2="230" stroke="#FF4D6A" stroke-width="0.8" stroke-dasharray="3 2" opacity="0.8"/>
+        <rect x="548" y="160" width="72" height="70" fill="rgba(255,77,106,0.18)" stroke="#FF4D6A" stroke-width="1" stroke-dasharray="3 2"/>
+        <text x="584" y="195" text-anchor="middle" font-size="9" fill="#FF4D6A" font-weight="bold">FVG</text>
+        <text x="584" y="206" text-anchor="middle" font-size="8" fill="#FF4D6A">BEARISH</text>
+
+        <!-- Candle 2 big bear impulse -->
+        <rect x="508" y="88" width="12" height="172" rx="1" fill="#FF4D6A"/>
+        <line x1="514" y1="76" x2="514" y2="272" stroke="#FF4D6A" stroke-width="1.5"/>
+        <text x="514" y="70" text-anchor="middle" font-size="8" fill="var(--muted)">C2 ↓ Impuls</text>
+
+        <!-- Candle 3 bear -->
+        <rect x="538" y="192" width="12" height="80" rx="1" fill="#FF4D6A"/>
+        <line x1="544" y1="180" x2="544" y2="285" stroke="#FF4D6A" stroke-width="1.5"/>
+        <text x="544" y="300" text-anchor="middle" font-size="8" fill="var(--muted)">C3</text>
+
+        <!-- Continuation down -->
+        <rect x="568" y="204" width="12" height="88" rx="1" fill="#FF4D6A"/>
+        <line x1="574" y1="195" x2="574" y2="305" stroke="#FF4D6A" stroke-width="1.5"/>
+        <rect x="588" y="210" width="12" height="68" rx="1" fill="#00D68F"/>
+        <line x1="594" y1="200" x2="594" y2="290" stroke="#00D68F" stroke-width="1.5"/>
+        <rect x="608" y="200" width="12" height="60" rx="1" fill="#00D68F"/>
+        <line x1="614" y1="190" x2="614" y2="272" stroke="#00D68F" stroke-width="1.5"/>
+
+        <!-- Retrace to bearish FVG -->
+        <rect x="628" y="175" width="12" height="58" rx="1" fill="#00D68F"/>
+        <line x1="634" y1="165" x2="634" y2="245" stroke="#00D68F" stroke-width="1.5"/>
+        <text x="648" y="155" text-anchor="middle" font-size="9" fill="#A78BFA">Retrace ke FVG</text>
+
+        <!-- Short entry at FVG -->
+        <rect x="644" y="175" width="12" height="88" rx="1" fill="#FF4D6A"/>
+        <line x1="650" y1="162" x2="650" y2="275" stroke="#FF4D6A" stroke-width="1.5"/>
+        <polygon points="650,162 646,175 654,175" fill="#FF4D6A"/>
+        <text x="650" y="155" text-anchor="middle" font-size="9" fill="#FF4D6A">SHORT ↓</text>
+
+        <rect x="664" y="210" width="12" height="108" rx="1" fill="#FF4D6A"/>
+        <line x1="670" y1="198" x2="670" y2="330" stroke="#FF4D6A" stroke-width="1.5"/>
+        <rect x="684" y="238" width="12" height="112" rx="1" fill="#FF4D6A"/>
+        <line x1="690" y1="228" x2="690" y2="360" stroke="#FF4D6A" stroke-width="1.5"/>
+        <text x="684" y="368" text-anchor="middle" font-size="9" fill="#FF4D6A">Lanjut ↓</text>
+      </svg>
+      <div class="chart-caption">FVG terbentuk dari 3 candle — gap antara High C1 dan Low C3 (bullish), atau Low C1 dan High C3 (bearish). Harga hampir selalu kembali mengisi FVG sebelum melanjutkan arah.</div>
+    </div>
+  </div>
+
+  <!-- TAB: LIQUIDITY -->
+  <div id="tab-liquidity" class="tab-panel">
+    <div class="chart-wrap">
+      <div class="chart-header">
+        <div class="chart-pair">XAUUSD <span class="chart-tf">H1</span></div>
+        <div style="font-family:'DM Mono',monospace;font-size:10px;color:var(--muted)">Liquidity Grab / Stop Hunt</div>
+      </div>
+      <div class="chart-legend">
+        <div class="leg-item"><div class="leg-swatch" style="background:#FFB830"></div>Equal Highs/Lows (SSL/BSL)</div>
+        <div class="leg-item"><div class="leg-swatch" style="background:#FF4D6A"></div>Liquidity Sweep</div>
+        <div class="leg-item"><div class="leg-swatch" style="background:#00D68F"></div>True Move setelah grab</div>
+      </div>
+      <svg viewBox="0 0 820 360" xmlns="http://www.w3.org/2000/svg" style="width:100%;display:block;background:#0D1117">
+        <rect width="820" height="360" fill="url(#g1)"/>
+
+        <!-- Equal Highs (BSL) scenario - top half -->
+        <text x="200" y="22" text-anchor="middle" font-size="10" fill="var(--muted)">— BUY SIDE LIQUIDITY GRAB (BSL) —</text>
+
+        <!-- Build up candles -->
+        <rect x="40" y="140" width="10" height="90" rx="1" fill="#00D68F"/>
+        <line x1="45" y1="128" x2="45" y2="244" stroke="#00D68F" stroke-width="1.5"/>
+        <rect x="60" y="120" width="10" height="70" rx="1" fill="#00D68F"/>
+        <line x1="65" y1="108" x2="65" y2="204" stroke="#00D68F" stroke-width="1.5"/>
+        <rect x="80" y="130" width="10" height="78" rx="1" fill="#FF4D6A"/>
+        <line x1="85" y1="118" x2="85" y2="222" stroke="#FF4D6A" stroke-width="1.5"/>
+        <!-- First Equal High -->
+        <rect x="100" y="105" width="10" height="55" rx="1" fill="#00D68F"/>
+        <line x1="105" y1="94" x2="105" y2="172" stroke="#00D68F" stroke-width="1.5"/>
+        <line x1="70" y1="94" x2="350" y2="94" stroke="#FFB830" stroke-width="1.2" stroke-dasharray="5 3" opacity="0.7"/>
+        <text x="52" y="91" text-anchor="end" font-size="8" fill="#FFB830">BSL</text>
+        <text x="52" y="100" text-anchor="end" font-size="8" fill="#FFB830">Equal Highs</text>
+
+        <!-- Retail buyers stop here -->
+        <text x="110" y="82" text-anchor="middle" font-size="7" fill="var(--dim)">Stop Loss Seller</text>
+        <text x="110" y="91" text-anchor="middle" font-size="7" fill="var(--dim)">↑ berkumpul di sini</text>
+
+        <rect x="120" y="120" width="10" height="62" rx="1" fill="#FF4D6A"/>
+        <line x1="125" y1="112" x2="125" y2="196" stroke="#FF4D6A" stroke-width="1.5"/>
+        <rect x="140" y="110" width="10" height="58" rx="1" fill="#00D68F"/>
+        <line x1="145" y1="100" x2="145" y2="182" stroke="#00D68F" stroke-width="1.5"/>
+        <rect x="160" y="118" width="10" height="64" rx="1" fill="#FF4D6A"/>
+        <line x1="165" y1="106" x2="165" y2="196" stroke="#FF4D6A" stroke-width="1.5"/>
+        <!-- Second Equal High -->
+        <rect x="180" y="100" width="10" height="56" rx="1" fill="#00D68F"/>
+        <line x1="185" y1="88" x2="185" y2="170" stroke="#00D68F" stroke-width="1.5"/>
+
+        <!-- LIQUIDITY GRAB — spike through BSL -->
+        <rect x="200" y="55" width="10" height="98" rx="1" fill="#FF4D6A" opacity="0.85"/>
+        <line x1="205" y1="42" x2="205" y2="165" stroke="#FF4D6A" stroke-width="2"/>
+        <!-- Sweep annotation -->
+        <rect x="192" y="38" width="65" height="18" rx="3" fill="rgba(255,77,106,.2)" stroke="#FF4D6A" stroke-width="0.8"/>
+        <text x="225" y="51" text-anchor="middle" font-size="8" fill="#FF4D6A" font-weight="bold">LIQUIDITY GRAB!</text>
+        <!-- Through the BSL line -->
+        <text x="205" y="32" text-anchor="middle" font-size="8" fill="#FF4D6A">↑ Breaks BSL</text>
+
+        <!-- Reversal candles after grab -->
+        <rect x="220" y="100" width="10" height="88" rx="1" fill="#FF4D6A"/>
+        <line x1="225" y1="88" x2="225" y2="202" stroke="#FF4D6A" stroke-width="1.5"/>
+        <rect x="240" y="118" width="10" height="100" rx="1" fill="#FF4D6A"/>
+        <line x1="245" y1="108" x2="245" y2="232" stroke="#FF4D6A" stroke-width="1.5"/>
+        <rect x="260" y="138" width="10" height="110" rx="1" fill="#FF4D6A"/>
+        <line x1="265" y1="128" x2="265" y2="262" stroke="#FF4D6A" stroke-width="1.5"/>
+        <rect x="280" y="158" width="10" height="118" rx="1" fill="#FF4D6A"/>
+        <line x1="285" y1="148" x2="285" y2="290" stroke="#FF4D6A" stroke-width="1.5"/>
+        <text x="265" y="278" text-anchor="middle" font-size="9" fill="#FF4D6A">True Move ↓ (short)</text>
+
+        <!-- Entry arrow -->
+        <polygon points="225,90 221,105 229,105" fill="#00D68F"/>
+        <text x="225" y="82" text-anchor="middle" font-size="8" fill="#00D68F">SHORT</text>
+        <text x="225" y="72" text-anchor="middle" font-size="8" fill="#00D68F">setelah grab</text>
+
+        <!-- Vertical divider -->
+        <line x1="420" y1="15" x2="420" y2="355" stroke="rgba(255,255,255,0.06)" stroke-width="1" stroke-dasharray="5 4"/>
+
+        <!-- SELL SIDE LIQUIDITY GRAB (SSL) - right side -->
+        <text x="625" y="22" text-anchor="middle" font-size="10" fill="var(--muted)">— SELL SIDE LIQUIDITY GRAB (SSL) —</text>
+
+        <!-- Sell side setup -->
+        <rect x="455" y="160" width="10" height="90" rx="1" fill="#FF4D6A"/>
+        <line x1="460" y1="148" x2="460" y2="264" stroke="#FF4D6A" stroke-width="1.5"/>
+        <rect x="475" y="178" width="10" height="82" rx="1" fill="#FF4D6A"/>
+        <line x1="480" y1="168" x2="480" y2="274" stroke="#FF4D6A" stroke-width="1.5"/>
+        <rect x="495" y="162" width="10" height="72" rx="1" fill="#00D68F"/>
+        <line x1="500" y1="150" x2="500" y2="248" stroke="#00D68F" stroke-width="1.5"/>
+
+        <!-- First Equal Low -->
+        <rect x="515" y="185" width="10" height="68" rx="1" fill="#FF4D6A"/>
+        <line x1="520" y1="172" x2="520" y2="268" stroke="#FF4D6A" stroke-width="1.5"/>
+        <line x1="480" y1="268" x2="780" y2="268" stroke="#FFB830" stroke-width="1.2" stroke-dasharray="5 3" opacity="0.7"/>
+        <text x="445" y="265" text-anchor="end" font-size="8" fill="#FFB830">SSL</text>
+        <text x="445" y="274" text-anchor="end" font-size="8" fill="#FFB830">Equal Lows</text>
+        <text x="520" y="285" text-anchor="middle" font-size="7" fill="var(--dim)">Stop Loss Buyer</text>
+        <text x="520" y="294" text-anchor="middle" font-size="7" fill="var(--dim)">↓ berkumpul di sini</text>
+
+        <rect x="535" y="175" width="10" height="74" rx="1" fill="#00D68F"/>
+        <line x1="540" y1="162" x2="540" y2="262" stroke="#00D68F" stroke-width="1.5"/>
+        <rect x="555" y="182" width="10" height="80" rx="1" fill="#FF4D6A"/>
+        <line x1="560" y1="170" x2="560" y2="276" stroke="#FF4D6A" stroke-width="1.5"/>
+
+        <!-- Second Equal Low -->
+        <rect x="575" y="190" width="10" height="74" rx="1" fill="#FF4D6A"/>
+        <line x1="580" y1="178" x2="580" y2="280" stroke="#FF4D6A" stroke-width="1.5"/>
+
+        <!-- LIQUIDITY GRAB — spike through SSL -->
+        <rect x="595" y="206" width="10" height="118" rx="1" fill="#00D68F" opacity="0.85"/>
+        <line x1="600" y1="195" x2="600" y2="330" stroke="#00D68F" stroke-width="2"/>
+        <rect x="588" y="330" width="65" height="18" rx="3" fill="rgba(0,214,143,.2)" stroke="#00D68F" stroke-width="0.8"/>
+        <text x="620" y="343" text-anchor="middle" font-size="8" fill="#00D68F" font-weight="bold">LIQUIDITY GRAB!</text>
+        <text x="600" y="348" text-anchor="middle" font-size="8" fill="#00D68F">↓ Breaks SSL</text>
+
+        <!-- Reversal up -->
+        <rect x="615" y="165" width="10" height="95" rx="1" fill="#00D68F"/>
+        <line x1="620" y1="155" x2="620" y2="272" stroke="#00D68F" stroke-width="1.5"/>
+        <rect x="635" y="140" width="10" height="110" rx="1" fill="#00D68F"/>
+        <line x1="640" y1="128" x2="640" y2="262" stroke="#00D68F" stroke-width="1.5"/>
+        <rect x="655" y="115" width="10" height="116" rx="1" fill="#00D68F"/>
+        <line x1="660" y1="102" x2="660" y2="244" stroke="#00D68F" stroke-width="1.5"/>
+        <rect x="675" y="90" width="10" height="112" rx="1" fill="#00D68F"/>
+        <line x1="680" y1="78" x2="680" y2="215" stroke="#00D68F" stroke-width="1.5"/>
+        <text x="660" y="72" text-anchor="middle" font-size="9" fill="#00D68F">True Move ↑ (long)</text>
+
+        <!-- Entry arrow -->
+        <polygon points="620,148 616,162 624,162" fill="#FF4D6A"/>
+        <text x="620" y="142" text-anchor="middle" font-size="8" fill="#00D68F">LONG</text>
+        <text x="620" y="132" text-anchor="middle" font-size="8" fill="#00D68F">setelah grab</text>
+      </svg>
+      <div class="chart-caption">Liquidity grab: institusi mendorong harga menembus Equal Highs/Lows untuk mengambil stop loss retail, lalu berbalik ke arah sebenarnya. Pattern ini sangat sering terjadi di Gold saat London Open.</div>
+    </div>
+  </div>
+
+  <!-- TAB: FULL COMBO -->
+  <div id="tab-combo" class="tab-panel">
+    <div class="chart-wrap">
+      <div class="chart-header">
+        <div class="chart-pair">XAUUSD <span class="chart-tf">M15 · Full Setup</span></div>
+        <div style="font-family:'DM Mono',monospace;font-size:10px;color:var(--muted)">SMC + Volume Profile + Order Flow</div>
+      </div>
+      <div class="chart-legend">
+        <div class="leg-item"><div class="leg-box" style="background:rgba(0,214,143,.2);border-color:#00D68F"></div>Bullish OB</div>
+        <div class="leg-item"><div class="leg-box" style="background:rgba(0,214,143,.15);border-color:rgba(0,214,143,.5)"></div>Bullish FVG</div>
+        <div class="leg-item"><div class="leg-swatch" style="background:#FFB830"></div>POC / VWAP</div>
+        <div class="leg-item"><div class="leg-swatch" style="background:#A78BFA"></div>Volume Profile</div>
+        <div class="leg-item"><div class="leg-swatch" style="background:#00D4FF"></div>Order Flow Delta+</div>
+      </div>
+      <svg viewBox="0 0 860 420" xmlns="http://www.w3.org/2000/svg" style="width:100%;display:block;background:#0D1117">
+        <rect width="860" height="420" fill="url(#g1)"/>
+
+        <!-- Volume Profile bars on left -->
+        <text x="35" y="18" text-anchor="middle" font-size="8" fill="#A78BFA">VP</text>
+        <rect x="10" y="50" width="18" height="12" rx="1" fill="rgba(167,139,250,.25)"/>
+        <rect x="10" y="68" width="10" height="12" rx="1" fill="rgba(167,139,250,.2)"/>
+        <rect x="10" y="86" width="24" height="12" rx="1" fill="rgba(167,139,250,.3)"/>
+        <rect x="10" y="104" width="14" height="12" rx="1" fill="rgba(167,139,250,.22)"/>
+        <rect x="10" y="122" width="38" height="12" rx="1" fill="rgba(167,139,250,.45)"/>
+        <!-- POC -->
+        <rect x="10" y="140" width="58" height="12" rx="1" fill="rgba(255,184,48,.6)"/>
+        <text x="72" y="150" font-size="8" fill="#FFB830" font-weight="bold">POC</text>
+        <rect x="10" y="158" width="42" height="12" rx="1" fill="rgba(167,139,250,.4)"/>
+        <rect x="10" y="176" width="20" height="12" rx="1" fill="rgba(167,139,250,.2)"/>
+        <!-- VAL -->
+        <rect x="10" y="194" width="46" height="12" rx="1" fill="rgba(0,214,143,.35)"/>
+        <text x="60" y="204" font-size="8" fill="#00D68F">VAL</text>
+        <rect x="10" y="212" width="16" height="12" rx="1" fill="rgba(167,139,250,.18)"/>
+        <rect x="10" y="230" width="30" height="12" rx="1" fill="rgba(167,139,250,.25)"/>
+        <rect x="10" y="248" width="12" height="12" rx="1" fill="rgba(167,139,250,.15)"/>
+        <rect x="10" y="266" width="26" height="12" rx="1" fill="rgba(167,139,250,.2)"/>
+
+        <!-- VWAP line across chart -->
+        <line x1="88" y1="188" x2="790" y2="188" stroke="#FFB830" stroke-width="1.2" stroke-dasharray="6 3" opacity="0.6"/>
+        <text x="794" y="191" font-size="8" fill="#FFB830">VWAP</text>
+
+        <!-- POC horizontal line -->
+        <line x1="88" y1="146" x2="790" y2="146" stroke="#FFB830" stroke-width="1" stroke-dasharray="3 5" opacity="0.4"/>
+
+        <!-- Candles — context bearish then reversal -->
+        <rect x="90" y="90" width="10" height="88" rx="1" fill="#FF4D6A"/>
+        <line x1="95" y1="80" x2="95" y2="192" stroke="#FF4D6A" stroke-width="1.5"/>
+        <rect x="110" y="100" width="10" height="96" rx="1" fill="#FF4D6A"/>
+        <line x1="115" y1="88" x2="115" y2="210" stroke="#FF4D6A" stroke-width="1.5"/>
+        <rect x="130" y="115" width="10" height="88" rx="1" fill="#00D68F"/>
+        <line x1="135" y1="102" x2="135" y2="218" stroke="#00D68F" stroke-width="1.5"/>
+        <rect x="150" y="124" width="10" height="98" rx="1" fill="#FF4D6A"/>
+        <line x1="155" y1="112" x2="155" y2="235" stroke="#FF4D6A" stroke-width="1.5"/>
+
+        <!-- Bullish OB candle (last bear before departure) -->
+        <rect x="170" y="135" width="10" height="96" rx="1" fill="#FF4D6A" opacity="0.9"/>
+        <line x1="175" y1="122" x2="175" y2="244" stroke="#FF4D6A" stroke-width="1.5"/>
+        <!-- OB box -->
+        <rect x="167" y="122" width="72" height="122" rx="2" fill="rgba(0,214,143,.12)" stroke="#00D68F" stroke-width="1.5" stroke-dasharray="3 2"/>
+        <text x="203" y="260" text-anchor="middle" font-size="9" fill="#00D68F">Bullish OB ↗</text>
+
+        <!-- FVG zone above OB -->
+        <rect x="202" y="98" width="68" height="40" rx="1" fill="rgba(0,214,143,.1)" stroke="#00D68F" stroke-width="1" stroke-dasharray="2 2"/>
+        <text x="236" y="114" text-anchor="middle" font-size="8" fill="#00D68F">FVG</text>
+
+        <!-- Departure candles -->
+        <rect x="190" y="90" width="10" height="152" rx="1" fill="#00D68F"/>
+        <line x1="195" y1="76" x2="195" y2="256" stroke="#00D68F" stroke-width="1.5"/>
+        <rect x="210" y="72" width="10" height="162" rx="1" fill="#00D68F"/>
+        <line x1="215" y1="60" x2="215" y2="248" stroke="#00D68F" stroke-width="1.5"/>
+        <rect x="230" y="58" width="10" height="140" rx="1" fill="#00D68F"/>
+        <line x1="235" y1="44" x2="235" y2="212" stroke="#00D68F" stroke-width="1.5"/>
+        <text x="215" y="38" text-anchor="middle" font-size="9" fill="#FFB830">BOS ↑</text>
+        <line x1="155" y1="112" x2="240" y2="112" stroke="#00D68F" stroke-width="1" stroke-dasharray="4 3"/>
+
+        <!-- Order flow delta bars below candles -->
+        <text x="95" y="310" font-size="8" fill="var(--dim)" text-anchor="middle">δ</text>
+        <rect x="90" y="295" width="10" height="12" rx="1" fill="#FF4D6A" opacity="0.7"/>
+        <rect x="110" y="290" width="10" height="17" rx="1" fill="#FF4D6A" opacity="0.8"/>
+        <rect x="130" y="298" width="10" height="9" rx="1" fill="#00D68F" opacity="0.6"/>
+        <rect x="150" y="285" width="10" height="22" rx="1" fill="#FF4D6A" opacity="0.9"/>
+        <!-- delta shift at OB -->
+        <rect x="170" y="284" width="10" height="23" rx="1" fill="#FF4D6A" opacity="0.5"/>
+        <rect x="190" y="270" width="10" height="37" rx="1" fill="#00D68F" opacity="0.9"/>
+        <rect x="210" y="258" width="10" height="49" rx="1" fill="#00D68F"/>
+        <rect x="230" y="262" width="10" height="45" rx="1" fill="#00D68F"/>
+        <line x1="88" y1="284" x2="280" y2="284" stroke="rgba(0,212,255,.3)" stroke-width="0.8" stroke-dasharray="3 3"/>
+        <text x="158" y="282" text-anchor="middle" font-size="7" fill="#00D4FF">Delta shift →</text>
+
+        <!-- Continuation and pullback -->
+        <rect x="250" y="65" width="10" height="88" rx="1" fill="#FF4D6A"/>
+        <line x1="255" y1="55" x2="255" y2="166" stroke="#FF4D6A" stroke-width="1.5"/>
+        <rect x="270" y="78" width="10" height="78" rx="1" fill="#FF4D6A"/>
+        <line x1="275" y1="68" x2="275" y2="170" stroke="#FF4D6A" stroke-width="1.5"/>
+        <rect x="290" y="92" width="10" height="72" rx="1" fill="#FF4D6A"/>
+        <line x1="295" y1="80" x2="295" y2="178" stroke="#FF4D6A" stroke-width="1.5"/>
+
+        <!-- Pullback into OB + FVG zone -->
+        <text x="278" y="178" text-anchor="middle" font-size="8" fill="#A78BFA">Pullback ke OB+FVG</text>
+
+        <!-- ENTRY ZONE -->
+        <rect x="305" y="132" width="18" height="110" rx="2" fill="rgba(0,212,255,.08)" stroke="#00D4FF" stroke-width="1.5"/>
+        <text x="314" y="128" text-anchor="middle" font-size="9" fill="#00D4FF" font-weight="bold">ENTRY</text>
+        <polygon points="314,255 310,240 318,240" fill="#00D4FF"/>
+
+        <!-- SL marker -->
+        <line x1="295" y1="248" x2="330" y2="248" stroke="#FF4D6A" stroke-width="1.2"/>
+        <text x="334" y="251" font-size="8" fill="#FF4D6A">SL</text>
+
+        <!-- Take profit levels -->
+        <line x1="305" y1="96" x2="750" y2="96" stroke="#00D68F" stroke-width="0.8" stroke-dasharray="4 4" opacity="0.6"/>
+        <text x="754" y="99" font-size="8" fill="#00D68F">TP1</text>
+        <line x1="305" y1="60" x2="750" y2="60" stroke="#00D68F" stroke-width="0.8" stroke-dasharray="4 4" opacity="0.5"/>
+        <text x="754" y="63" font-size="8" fill="#00D68F">TP2</text>
+
+        <!-- Continuation candles after entry -->
+        <rect x="330" y="110" width="10" height="78" rx="1" fill="#00D68F"/>
+        <line x1="335" y1="98" x2="335" y2="200" stroke="#00D68F" stroke-width="1.5"/>
+        <rect x="350" y="90" width="10" height="88" rx="1" fill="#00D68F"/>
+        <line x1="355" y1="76" x2="355" y2="190" stroke="#00D68F" stroke-width="1.5"/>
+        <rect x="370" y="72" width="10" height="95" rx="1" fill="#00D68F"/>
+        <line x1="375" y1="58" x2="375" y2="178" stroke="#00D68F" stroke-width="1.5"/>
+        <rect x="390" y="55" width="10" height="88" rx="1" fill="#FF4D6A"/>
+        <line x1="395" y1="44" x2="395" y2="155" stroke="#FF4D6A" stroke-width="1.5"/>
+        <rect x="410" y="48" width="10" height="80" rx="1" fill="#00D68F"/>
+        <line x1="415" y1="36" x2="415" y2="140" stroke="#00D68F" stroke-width="1.5"/>
+
+        <!-- Delta bars for continuation -->
+        <rect x="330" y="268" width="10" height="39" rx="1" fill="#00D68F" opacity="0.8"/>
+        <rect x="350" y="258" width="10" height="49" rx="1" fill="#00D68F" opacity="0.9"/>
+        <rect x="370" y="252" width="10" height="55" rx="1" fill="#00D68F"/>
+        <rect x="390" y="275" width="10" height="32" rx="1" fill="#00D68F" opacity="0.6"/>
+        <rect x="410" y="260" width="10" height="47" rx="1" fill="#00D68F" opacity="0.85"/>
+
+        <!-- Annotation box -->
+        <rect x="450" y="155" width="200" height="128" rx="8" fill="rgba(13,17,23,.9)" stroke="rgba(0,212,255,.3)" stroke-width="1"/>
+        <text x="550" y="173" text-anchor="middle" font-size="10" fill="#00D4FF" font-weight="bold">KONFLUENSI ENTRY</text>
+        <text x="462" y="191" font-size="9" fill="#00D68F">✓ BOS bullish terkonfirmasi</text>
+        <text x="462" y="206" font-size="9" fill="#00D68F">✓ Pullback ke Bullish OB</text>
+        <text x="462" y="221" font-size="9" fill="#00D68F">✓ OB bertepatan FVG</text>
+        <text x="462" y="236" font-size="9" fill="#FFB830">✓ Di atas VWAP & dekat POC</text>
+        <text x="462" y="251" font-size="9" fill="#00D4FF">✓ Delta shift positif (+OF)</text>
+        <text x="462" y="266" font-size="9" fill="#A78BFA">✓ VAL Volume Profile</text>
+        <!-- arrow from box to entry -->
+        <line x1="450" y1="218" x2="325" y2="185" stroke="rgba(0,212,255,.4)" stroke-width="1" stroke-dasharray="3 3"/>
+
+        <!-- Price axis -->
+        <line x1="790" y1="30" x2="790" y2="320" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+        <text x="796" y="65" font-size="8" fill="var(--muted)">2428</text>
+        <text x="796" y="100" font-size="8" fill="#00D68F">2419 TP1</text>
+        <text x="796" y="148" font-size="8" fill="#FFB830">2408 POC</text>
+        <text x="796" y="192" font-size="8" fill="#FFB830">2398 VWAP</text>
+        <text x="796" y="252" font-size="8" fill="var(--muted)">2384</text>
+      </svg>
+      <div class="chart-caption">Setup lengkap: BOS bullish → pullback ke Bullish OB yang bertepatan dengan FVG + VAL Volume Profile + area VWAP → delta order flow shift positif → entry dengan SL di bawah OB, TP1 di swing high sebelumnya, TP2 di LVN berikutnya.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ SECTION 4 — KOMBINASI ═══════════════ -->
+<section id="kombinasi">
+  <div class="eyebrow">Bagian 04</div>
+  <h2>Cara Menggabungkan SMC + Volume Profile + Order Flow</h2>
+  <p class="lead">Masing-masing alat punya kelemahan. Kombinasi ketiganya menciptakan konfluensi yang sangat kuat dan meminimalkan false signal.</p>
+
+  <div class="hbox">
+    <p><strong>Formula konfluensi:</strong> SMC menentukan <em>arah dan zona</em> · Volume Profile menentukan <em>level harga bernilai</em> · Order Flow mengkonfirmasi <em>niat dan timing</em></p>
+  </div>
+
+  <div class="g3">
+    <div class="card c-cyan">
+      <div class="card-title">SMC / ICT memberi:</div>
+      <div class="card-body">
+        <ul class="clist">
+          <li><strong>Struktur pasar</strong> (BOS, ChoCH)</li>
+          <li><strong>Zona entry</strong> (OB, FVG)</li>
+          <li><strong>Timing</strong> (Kill Zone)</li>
+          <li><strong>Target</strong> (liquidity pool)</li>
+        </ul>
+      </div>
+    </div>
+    <div class="card c-purple">
+      <div class="card-title">Volume Profile memberi:</div>
+      <div class="card-body">
+        <ul class="clist">
+          <li><strong>Validasi zona</strong> (OB bertepatan POC = lebih kuat)</li>
+          <li><strong>Target presisi</strong> (LVN = gerak cepat)</li>
+          <li><strong>Magnet harga</strong> (POC = retrace point)</li>
+          <li><strong>Bias intraday</strong> (VWAP)</li>
+        </ul>
+      </div>
+    </div>
+    <div class="card c-bull">
+      <div class="card-title">Order Flow memberi:</div>
+      <div class="card-body">
+        <ul class="clist">
+          <li><strong>Konfirmasi timing</strong> (kapan tepatnya)</li>
+          <li><strong>Deteksi absorption</strong> (institusi masuk)</li>
+          <li><strong>Delta divergence</strong> (signal reversal dini)</li>
+          <li><strong>Filter false signal</strong></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <h3>Hierarki Konfluensi — Makin Banyak = Makin Kuat</h3>
+  <div class="tw">
+    <table>
+      <thead><tr><th>Konfluensi</th><th>Jumlah Faktor</th><th>Probabilitas</th><th>Sizing</th></tr></thead>
+      <tbody>
+        <tr><td><strong>OB + POC + Delta+</strong></td><td>3 faktor</td><td><span class="badge b-bull">Tinggi ~65-70%</span></td><td>0.5-1% risk</td></tr>
+        <tr><td><strong>OB + FVG + POC + VWAP + Delta+</strong></td><td>5 faktor</td><td><span class="badge b-gold">Sangat Tinggi ~75%</span></td><td>1-1.5% risk</td></tr>
+        <tr><td><strong>OB + FVG + Liquidity grab + POC + Kill Zone + Delta+</strong></td><td>6+ faktor</td><td><span class="badge b-bear">Premium Setup ~80%+</span></td><td>1.5-2% risk</td></tr>
+        <tr><td>OB saja tanpa konfirmasi</td><td>1 faktor</td><td><span class="badge b-cyan">Rendah ~50%</span></td><td>Skip atau 0.25%</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ═══════════════ SECTION 5 — SETUP TRADINGVIEW ═══════════════ -->
+<section id="setup-tv">
+  <div class="eyebrow">Bagian 05</div>
+  <h2>Setup TradingView — Gratis & Berbayar</h2>
+  <p class="lead">Semua yang dibutuhkan bisa dijalankan di TradingView, bahkan di plan gratis dengan sedikit kreativitas.</p>
+
+  <h3>Indikator yang diperlukan di TradingView</h3>
+  <div class="tw">
+    <table>
+      <thead><tr><th>Indikator</th><th>Nama di TV</th><th>Plan</th><th>Fungsi</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Volume Profile</strong></td><td>Volume Profile Visible Range (VRVP)</td><td><span class="badge b-gold">Essential+</span></td><td>POC, Value Area, HVN/LVN</td></tr>
+        <tr><td><strong>VWAP</strong></td><td>VWAP (built-in)</td><td><span class="badge b-bull">FREE</span></td><td>Bias intraday, area entry</td></tr>
+        <tr><td><strong>Anchored VWAP</strong></td><td>Anchored VWAP</td><td><span class="badge b-gold">Essential+</span></td><td>VWAP dari swing tertentu</td></tr>
+        <tr><td><strong>SMC Auto</strong></td><td>"SMC" di indicator search</td><td><span class="badge b-bull">FREE</span></td><td>Auto-draw OB, FVG, BOS, ChoCH</td></tr>
+        <tr><td><strong>Order Block</strong></td><td>"Order Block" / "ICT OB"</td><td><span class="badge b-bull">FREE</span></td><td>Highlight OB otomatis</td></tr>
+        <tr><td><strong>FVG</strong></td><td>"Fair Value Gap" / "FVG"</td><td><span class="badge b-bull">FREE</span></td><td>Auto-detect imbalance</td></tr>
+        <tr><td><strong>Delta Volume</strong></td><td>"Delta Volume" / "Cumulative Delta"</td><td><span class="badge b-bull">FREE</span></td><td>Order flow proxy</td></tr>
+        <tr><td><strong>Fibonacci</strong></td><td>Fib Retracement (built-in)</td><td><span class="badge b-bull">FREE</span></td><td>OTE levels 0.62-0.79</td></tr>
+        <tr><td><strong>Session Highlighter</strong></td><td>"Session Volume" / "Session Box"</td><td><span class="badge b-bull">FREE</span></td><td>Tandai sesi Asia/London/NY</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="alert a-info">
+    <strong>Plan gratis TradingView</strong> membatasi 3 indikator per chart. Solusi: Gunakan 1 chart untuk SMC (OB + FVG + BOS) dan 1 chart lain untuk Volume Profile + VWAP. Atau upgrade ke Essential (~$12/bln) untuk unlock 5 indikator + Volume Profile.
+  </div>
+
+  <h3>Indikator komunitas terbaik (gratis di TV)</h3>
+  <div class="g2">
+    <div class="card c-cyan">
+      <div class="card-title">SMC All-in-One</div>
+      <div class="card-body">Cari: <strong>"LuxAlgo SMC"</strong> atau <strong>"Smart Money Concepts by LuxAlgo"</strong> — menampilkan BOS, ChoCH, OB, FVG, Swing High/Low sekaligus dalam satu indikator. Sangat direkomendasikan untuk pemula.</div>
+    </div>
+    <div class="card c-purple">
+      <div class="card-title">ICT Concepts</div>
+      <div class="card-body">Cari: <strong>"ICT Killzones"</strong> untuk highlight sesi otomatis + cari <strong>"ICT PD Arrays"</strong> untuk auto-deteksi PD Array hierarchy. Bantu visualisasi setup ICT.</div>
+    </div>
+    <div class="card c-bull">
+      <div class="card-title">Order Flow Proxy</div>
+      <div class="card-body">Cari: <strong>"Cumulative Delta Volume"</strong> atau <strong>"CVD"</strong> — ini proxy terbaik order flow di TradingView karena platform tidak punya data tick asli untuk forex.</div>
+    </div>
+    <div class="card c-gold">
+      <div class="card-title">Volume Profile</div>
+      <div class="card-body">Built-in di TradingView (Essential+). Jika free, alternatifnya cari <strong>"Volume by Price"</strong> dari komunitas. Tidak sesempurna VRVP tapi cukup untuk identifikasi POC kasar.</div>
+    </div>
+  </div>
+
+  <h3>Template Chart Layout yang Disarankan</h3>
+  <div class="steps">
+    <li>
+      <div class="st">Chart 1 — Konteks (H4 / Daily)</div>
+      <p>Indikator: SMC All-in-One (BOS/ChoCH/OB/FVG) + VWAP Weekly. Tujuan: identifikasi bias besar dan zona Supply/Demand utama. Buka sekali pagi, tidak perlu dilihat terus.</p>
+    </li>
+    <li>
+      <div class="st">Chart 2 — Zona (H1)</div>
+      <p>Indikator: Volume Profile Visible Range + Anchored VWAP (dari swing high/low terakhir) + SMC OB/FVG. Tujuan: temukan konfluensi zona — di mana OB bertepatan dengan POC dan area VWAP.</p>
+    </li>
+    <li>
+      <div class="st">Chart 3 — Entry (M5 / M15)</div>
+      <p>Indikator: Cumulative Delta Volume + Session Highlighter + Fibonacci. Tujuan: konfirmasi timing entry menggunakan delta shift + posisi harga di dalam Kill Zone + level OTE Fibonacci.</p>
+    </li>
+  </div>
+
+  <div class="code">
+<span class="cm">// Cara setup Anchored VWAP di TradingView:</span>
+<span class="cm">// 1. Pilih tool "Anchored VWAP" dari toolbar kiri</span>
+<span class="cm">// 2. Klik pada titik swing high (untuk downtrend) atau swing low (untuk uptrend)</span>
+<span class="cm">// 3. VWAP akan terhitung dari titik tersebut ke kanan</span>
+<span class="cm">//</span>
+<span class="cm">// Cara setup Volume Profile:</span>
+<span class="cm">// 1. Chart → Indicators → Built-ins → "Volume Profile"</span>
+<span class="cm">// 2. Pilih "Visible Range" untuk auto-update</span>
+<span class="cm">// 3. Setting: Row Size = 100-150, Value Area Volume = 70%</span>
+<span class="cm">//</span>
+<span class="cm">// Cara setup SMC di TradingView (LuxAlgo):</span>
+<span class="cm">// 1. Indicators → Search "LuxAlgo" → "Smart Money Concepts"</span>
+<span class="cm">// 2. Enable: Show Swing Highs/Lows, BOS, ChoCH, OB, FVG</span>
+<span class="cm">// 3. OB Lookback: 20, Swing Length: 10</span>
+  </div>
+</section>
+
+<!-- ═══════════════ SECTION 6 — SETUP TRADE ═══════════════ -->
+<section id="setup-trade">
+  <div class="eyebrow">Bagian 06</div>
+  <h2>Setup Trading — Template Siap Pakai</h2>
+
+  <h3>Setup A — "BOS + OB + POC Magnet" (Paling Sering)</h3>
+  <div class="setup">
+    <div class="setup-hd">
+      <span class="setup-title">📈 LONG — Bullish BOS Continuation</span>
+      <div style="display:flex;gap:8px">
+        <span class="badge b-bull">Win Rate ~65%</span>
+        <span class="badge b-gold">R:R 1:3</span>
+      </div>
+    </div>
+    <div class="setup-body">
+      <div class="srow"><span class="skey">Kondisi</span><span class="sval">H4 uptrend. BOS bullish terkonfirmasi di H1.</span></div>
+      <div class="srow"><span class="skey">Tunggu</span><span class="sval">Pullback ke Bullish OB terakhir di H1 yang bertepatan dengan POC atau VAL Volume Profile.</span></div>
+      <div class="srow"><span class="skey">Waktu</span><span class="sval gold">London KZ (08-11 WIB) atau NY AM KZ (19:30-22 WIB)</span></div>
+      <div class="srow"><span class="skey">Konfirmasi OF</span><span class="sval">CVD mulai naik saat harga di zona OB. Delta bar positif muncul.</span></div>
+      <div class="srow"><span class="skey">Entry</span><span class="sval">Limit order di tepi atas OB ATAU market order setelah M5 candle bullish close di atas midpoint OB.</span></div>
+      <div class="srow"><span class="skey">Stop Loss</span><span class="sval bear">5-10 pips di bawah low OB (untuk Gold: 8-12 poin)</span></div>
+      <div class="srow"><span class="skey">TP 1 (50%)</span><span class="sval bull">Swing High sebelumnya / VAH Volume Profile</span></div>
+      <div class="srow"><span class="skey">TP 2 (50%)</span><span class="sval bull">Liquidity pool berikutnya / LVN terdekat di atas</span></div>
+      <div class="srow"><span class="skey">Invalidasi</span><span class="sval bear">Candle H1 close di bawah keseluruhan OB → batalkan setup</span></div>
+    </div>
+  </div>
+
+  <h3>Setup B — "Liquidity Grab + ChoCH" (High R:R)</h3>
+  <div class="setup">
+    <div class="setup-hd">
+      <span class="setup-title">⚡ REVERSAL — SSL Grab lalu Long</span>
+      <div style="display:flex;gap:8px">
+        <span class="badge b-gold">Win Rate ~55%</span>
+        <span class="badge b-cyan">R:R 1:5+</span>
+      </div>
+    </div>
+    <div class="setup-body">
+      <div class="srow"><span class="skey">Kondisi</span><span class="sval">Harga sideways / pullback panjang. Ada Equal Lows jelas di chart.</span></div>
+      <div class="srow"><span class="skey">Pola</span><span class="sval">Harga spike ke bawah Equal Lows (ambil SSL) dengan wick panjang + volume spike → langsung berbalik naik.</span></div>
+      <div class="srow"><span class="skey">Konfirmasi</span><span class="sval">M5 ChoCH muncul setelah grab. CVD mulai positif. Candle masuk kembali di atas level Equal Lows.</span></div>
+      <div class="srow"><span class="skey">Entry</span><span class="sval">Market order saat M5 candle pertama close kembali di atas SSL level.</span></div>
+      <div class="srow"><span class="skey">Stop Loss</span><span class="sval bear">Di bawah wick liquidity grab (tightest SL)</span></div>
+      <div class="srow"><span class="skey">Target</span><span class="sval bull">BSL (Buy Side Liquidity) di atas — Equal Highs atau previous swing high</span></div>
+    </div>
+  </div>
+
+  <h3>Setup C — "FVG Fill + OTE Fibonacci" (ICT Style)</h3>
+  <div class="setup">
+    <div class="setup-hd">
+      <span class="setup-title">🎯 PRECISION — FVG + 0.62-0.79 Fib</span>
+      <div style="display:flex;gap:8px">
+        <span class="badge b-bull">Win Rate ~60%</span>
+        <span class="badge b-gold">R:R 1:4</span>
+      </div>
+    </div>
+    <div class="setup-body">
+      <div class="srow"><span class="skey">Kondisi</span><span class="sval">Setelah impulsive move naik, harga retrace. FVG bullish terbentuk di atas VWAP.</span></div>
+      <div class="srow"><span class="skey">Setup</span><span class="sval">Gambar Fibonacci dari swing low ke swing high. Cari FVG yang berada di antara level 0.62 dan 0.79 Fib.</span></div>
+      <div class="srow"><span class="skey">Konfirmasi</span><span class="sval">Harga menyentuh FVG selama Kill Zone. CVD tidak bikin lower low baru (divergence). Volume turun saat retrace (normal).</span></div>
+      <div class="srow"><span class="skey">Entry</span><span class="sval">Limit order di midpoint FVG atau tepi bawah FVG.</span></div>
+      <div class="srow"><span class="skey">Stop Loss</span><span class="sval bear">Di bawah FVG (3-5 pips/poin clearance)</span></div>
+      <div class="srow"><span class="skey">Target</span><span class="sval bull">-0.5 external Fib extension / Previous High / LVN di atas</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ SECTION 7 — CHECKLIST ═══════════════ -->
+<section id="checklist">
+  <div class="eyebrow">Bagian 07</div>
+  <h2>Pre-Trade Checklist — SMC/ICT + VP + OF</h2>
+
+  <div class="icheck" id="cl">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">
+      <div style="font-family:'Syne',sans-serif;font-weight:600;font-size:15px;color:#fff">Checklist Sebelum Entry</div>
+      <span id="cc" style="font-family:'DM Mono',monospace;font-size:12px;color:var(--cyan)">0 / 12</span>
+    </div>
+
+    <div class="ci" onclick="tc(this)"><input type="checkbox"><label><strong>[Struktur]</strong> BOS atau ChoCH terkonfirmasi di timeframe trading (H1/M15)</label></div>
+    <div class="ci" onclick="tc(this)"><input type="checkbox"><label><strong>[Tren]</strong> Arah trade sesuai dengan bias H4/Daily (tidak melawan tren besar)</label></div>
+    <div class="ci" onclick="tc(this)"><input type="checkbox"><label><strong>[Kill Zone]</strong> Masuk di London KZ atau NY AM KZ — bukan di sesi Asia tengah malam</label></div>
+    <div class="ci" onclick="tc(this)"><input type="checkbox"><label><strong>[OB Valid]</strong> Order Block belum pernah di-retrace, departure kuat, terbentuk di swing yang jelas</label></div>
+    <div class="ci" onclick="tc(this)"><input type="checkbox"><label><strong>[FVG]</strong> Ada FVG yang mendukung arah trade (bonus: FVG bertumpuk dengan OB)</label></div>
+    <div class="ci" onclick="tc(this)"><input type="checkbox"><label><strong>[Liquidity]</strong> Tidak ada SSL/BSL besar yang belum diambil tepat di depan — atau sudah di-grab sebelum entry</label></div>
+    <div class="ci" onclick="tc(this)"><input type="checkbox"><label><strong>[POC/VAL]</strong> Zona entry bertepatan dengan POC atau VAL Volume Profile (konfluensi VP)</label></div>
+    <div class="ci" onclick="tc(this)"><input type="checkbox"><label><strong>[VWAP]</strong> Long di atas VWAP, Short di bawah VWAP (atau di area VWAP saat reversal)</label></div>
+    <div class="ci" onclick="tc(this)"><input type="checkbox"><label><strong>[CVD/Delta]</strong> Cumulative Delta menunjukkan shift ke arah trade — tidak divergen dengan harga</label></div>
+    <div class="ci" onclick="tc(this)"><input type="checkbox"><label><strong>[Berita]</strong> Tidak ada high-impact news dalam 30 menit ke depan (cek ForexFactory)</label></div>
+    <div class="ci" onclick="tc(this)"><input type="checkbox"><label><strong>[R:R]</strong> Risk:Reward minimum 1:2 dengan target yang jelas (liquidity pool atau LVN)</label></div>
+    <div class="ci" onclick="tc(this)"><input type="checkbox"><label><strong>[Sizing]</strong> Position size sudah dihitung — maksimal 1-2% risk dari total akun</label></div>
+
+    <div class="prog-wrap">
+      <div class="prog-row"><span>Kesiapan Setup</span><span id="pp">0%</span></div>
+      <div class="prog-track"><div class="prog-fill" id="pf"></div></div>
+    </div>
+    <div id="verdict"></div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--cyan);letter-spacing:.12em;margin-bottom:12px">SMC · ICT · VOLUME PROFILE · ORDER FLOW · TRADINGVIEW</div>
+  <p>Panduan ini untuk tujuan edukasi. Seluruh trading mengandung risiko kerugian.</p>
+  <p>Selalu gunakan demo account dan pahami setiap konsep sebelum trading dengan uang nyata.</p>
+  <p style="margin-top:16px;color:var(--dim);font-size:11px">© 2024 · SMC/ICT + Volume Profile Handbook · TradingView Edition</p>
+</footer>
+
+<script>
+// TABS
+function switchTab(id) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// CHECKLIST
+const TOTAL = 12;
+function tc(item) {
+  const cb = item.querySelector('input');
+  cb.checked = !cb.checked;
+  item.classList.toggle('done', cb.checked);
+  const n = document.querySelectorAll('#cl input:checked').length;
+  const pct = Math.round(n / TOTAL * 100);
+  document.getElementById('cc').textContent = n + ' / ' + TOTAL;
+  document.getElementById('pp').textContent = pct + '%';
+  document.getElementById('pf').style.width = pct + '%';
+  const v = document.getElementById('verdict');
+  if (n === TOTAL) { v.textContent = '✅ Setup premium — semua konfluensi terpenuhi. Eksekusi dengan disiplin.'; v.style.color = 'var(--bull)'; }
+  else if (n >= 9) { v.textContent = '⚡ Setup kuat — pertimbangkan item yang belum tercentang sebelum masuk.'; v.style.color = 'var(--gold)'; }
+  else if (n >= 6) { v.textContent = '⚠️ Setup cukup tapi banyak faktor belum terpenuhi — pertimbangkan untuk skip.'; v.style.color = 'var(--orange)'; }
+  else { v.textContent = n > 0 ? '❌ Terlalu sedikit konfirmasi — skip trade ini, tunggu setup lebih baik.' : ''; v.style.color = 'var(--bear)'; }
+}
+
+// ACTIVE NAV
+const secs = document.querySelectorAll('section[id]');
+const nls = document.querySelectorAll('.nav a');
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      nls.forEach(a => a.classList.remove('active'));
+      const a = document.querySelector('.nav a[href="#' + e.target.id + '"]');
+      if (a) a.classList.add('active');
+    }
+  });
+}, { threshold: 0.25, rootMargin: '-64px 0px -40% 0px' });
+secs.forEach(s => obs.observe(s));
+</script>
+</body>
+</html>
